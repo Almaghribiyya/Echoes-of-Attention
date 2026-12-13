@@ -6,11 +6,11 @@ const { locale = "en" } = Astro.props as { locale?: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
 const example = events.find(event => event.id === "eclipse")!;
 ---
-<SiteFrame {locale} page="" title={t("Attention Atlas", "Atlas Perhatian")}>
+<SiteFrame {locale} page="" title={t("Astronomy Atlas", "Atlas Astronomi")}>
   <section class="atlas-hero">
     <div>
-      <h1>{t("How long does an event stay in the spotlight?", "Berapa lama sebuah peristiwa tetap ramai?")}</h1>
-      <p>{t("See how interest in real events rises and falls in daily Wikipedia views.", "Lihat naik-turunnya perhatian pada peristiwa nyata melalui kunjungan harian Wikipedia.")}</p>
+      <h1>{t("How long do discoveries in space hold our attention?", "Berapa lama penemuan di angkasa menarik perhatian?")}</h1>
+      <p>{t("See how interest in eclipses, discoveries, and space missions rises and falls in daily Wikipedia views.", "Lihat naik-turunnya perhatian pada gerhana, penemuan, dan misi antariksa melalui kunjungan harian Wikipedia.")}</p>
       <form action={route(locale, "explore")} method="get" class="atlas-search">
         <label for="atlas-query">{t("Search events", "Cari peristiwa")}</label>
         <input id="atlas-query" name="q" type="search" />

@@ -12,14 +12,15 @@ const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(ev
   <fieldset class="control-grid">
     <legend>{t("One to three events", "Satu hingga tiga peristiwa")}</legend>
     {[1, 2, 3].map(index => <label>{t("Event", "Peristiwa")} {index}<select data-case={index}>
-      {index !== 1 && <option value="">{t("None", "Kosong")}</option>}
-      {options.map(event => <option value={event.id} selected={index === 1 && event.id === "eclipse"}>{eventName(event, locale)}</option>)}
+      <option value="">{t("None", "Kosong")}</option>
+      {options.map(event => <option value={event.id}>{eventName(event, locale)}</option>)}
     </select></label>)}
   </fieldset>
   <div class="control-grid">
     <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-edition><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
     <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
   </div>
+  <p data-retired-selection role="status" hidden>{t("An event in this link is outside the current catalog.", "Ada peristiwa pada tautan ini yang tidak termasuk katalog aktif.")}</p>
   <ul data-sources class="method-list attention-answer"></ul>
   <ChartPanel {locale} />
   <a data-share href="">{t("Link to this comparison", "Tautan perbandingan ini")}</a>

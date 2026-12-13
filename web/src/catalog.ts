@@ -1,9 +1,8 @@
-import pilot from "../public/data/pilot.json";
-import extension from "../public/data/extension-v1/index.json";
+import astronomy from "../public/data/astronomy-v1/index.json";
 
 export type Locale = "en" | "id";
 export type Edition = Locale;
-export type Category = "technology" | "science" | "history" | "internet" | "politics" | "gaming";
+export type Category = "sky-events" | "observations" | "cosmology" | "missions";
 
 export interface EventInfo {
   id: string;
@@ -15,6 +14,7 @@ export interface EventInfo {
   id_label: string;
   source: string;
   link_type?: string;
+  anchor_kind?: string;
 }
 
 export interface Metric {
@@ -45,26 +45,21 @@ export interface SeriesData extends SeriesInfo {
   views: (number | null)[];
 }
 
-const pilotIndex: SeriesInfo[] = pilot.series.map(({ views: _views, ...row }) => ({
-  ...row, version: pilot.version, cutoff: pilot.cutoff, path: "/data/pilot.json",
+export const seriesIndex: SeriesInfo[] = astronomy.series.map(row => ({
+  ...row, version: astronomy.version, cutoff: row.source_cutoff,
+  path: '/data/astronomy-v1/' + row.series_path,
 }));
-const extensionIndex: SeriesInfo[] = extension.series.map(row => ({
-  ...row, version: extension.version, cutoff: extension.cutoff,
-  path: `/data/extension-v1/${row.series_path}`,
-}));
-
-export const seriesIndex = [...pilotIndex, ...extensionIndex];
 export const events = [...new Map(seriesIndex.map(row => [row.event.id, row.event])).values()];
 export const availableSeries = seriesIndex.filter(row => row.n > 0);
 export const categories: Record<Category, [string, string]> = {
-  technology: ["Technology", "Teknologi"], science: ["Science", "Sains"],
-  history: ["Historical events", "Peristiwa sejarah"], internet: ["Internet culture", "Budaya internet"],
-  politics: ["Politics", "Politik"], gaming: ["Gaming and esports", "Gim dan esports"],
+  "sky-events": ["Sky events", "Fenomena langit"],
+  observations: ["Objects and observations", "Benda langit dan observasi"],
+  cosmology: ["Cosmology", "Kosmologi"],
+  missions: ["Science missions and exploration", "Misi ilmiah dan eksplorasi"],
 };
 
 export const text = (locale: Locale, en: string, id: string) => locale === "id" ? id : en;
 export const eventName = (event: EventInfo, locale: Locale) => text(locale, event.en, event.id_label);
 export const route = (locale: Locale, page = "") => `${locale === "id" ? "/id/" : "/"}${page ? page + "/" : ""}`;
 export const seriesKey = (row: SeriesInfo) => row.event.id + "/" + row.lang;
-export const astronomyIds = new Set(["eclipse", "m87-image", "webb-first-images", "artemis-ii-launch"]);
-export const categoryName = (category: string, locale: Locale) => category === "astronomy" ? text(locale, "Astronomy", "Astronomi") : text(locale, ...categories[category as Category]);
+export const categoryName = (category: string, locale: Locale) => text(locale, ...categories[category as Category]);

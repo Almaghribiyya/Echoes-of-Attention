@@ -30,12 +30,6 @@ export function loadJSON<T>(path: string) {
 }
 
 export async function loadSeries(row: SeriesInfo): Promise<SeriesData> {
-  if (row.path === "/data/pilot.json") {
-    const { series } = await loadJSON<{ series: SeriesData[] }>(row.path);
-    const match = series.find(item => item.event.id === row.event.id && item.lang === row.lang);
-    if (!match) throw new Error("Missing pilot series");
-    return { ...row, views: match.views };
-  }
   const data = await loadJSON<SeriesData>(row.path);
   if (data.event.id !== row.event.id || data.lang !== row.lang || data.views.length !== 456) {
     throw new Error("Published series does not match index");
@@ -128,7 +122,7 @@ export async function initializeExplorer() {
     const query = normalize(searchInput.value);
     visible = cards.filter(card => {
       const { category, scope, date, search, editions } = card.dataset;
-      const match = (!params.get("category") || (params.get("category") === "astronomy" ? card.dataset.astronomy === "true" : params.get("category") === category))
+      const match = (!params.get("category") || params.get("category") === category)
         && (!params.get("scope") || params.get("scope") === scope)
         && (!params.get("year") || params.get("year") === date?.slice(0, 4))
         && (!edition.value || editions?.split(" ").includes(edition.value))
@@ -299,6 +293,7 @@ export async function initializeDetail() {
       source.append(" · ");
       addLink(source, row.title, `https://${row.lang}.wikipedia.org/wiki/${encodeURIComponent(row.title.replaceAll(" ", "_"))}`);
     }
+    source.append(" · ", tr("Data through ", "Data sampai "), row.cutoff, " UTC");
     const status = describeAttention(row, localized() ? "id" : "en");
     setText(root!, "[data-attention]", status);
     link(root!, "[data-compare-link]").href = `${tr("/", "/id/")}compare/?${new URLSearchParams({ a: row.event.id, edition: row.lang })}`;
@@ -335,7 +330,14 @@ export async function initializeCompare() {
     selectIfAllowed(control, query.get(key));
   }
   if (!isEdition(query.get("edition"))) edition.value = localized() ? "id" : "en";
-  if (!query.has("a") && !query.has("b") && !query.has("c")) cases[1].value = "webb-first-images";
+  const keys = ["a", "b", "c"];
+  if (!keys.some(key => query.has(key))) {
+    selectIfAllowed(cases[0], "eclipse");
+    selectIfAllowed(cases[1], "webb-first-images");
+  }
+  part(root, "[data-retired-selection]").hidden = !keys.some((key, index) =>
+    Boolean(query.get(key) && query.get(key) !== cases[index].value));
+
   let request = 0;
   async function update() {
     const ticket = ++request;
@@ -356,7 +358,7 @@ export async function initializeCompare() {
       const source = element("li");
       const title = row ? shortLabel(row.event) : cases.find(control => control.value === ids[index])?.selectedOptions[0]?.text;
       addLink(source, title ?? ids[index], `${tr("/", "/id/")}event/${ids[index]}/?edition=${edition.value}`);
-      source.append(" ? ", describeAttention(row, localized() ? "id" : "en"));
+      source.append(" · ", describeAttention(row, localized() ? "id" : "en"));
       sources.append(source);
     });
     try {

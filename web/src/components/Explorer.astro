@@ -1,8 +1,10 @@
 ---
-import { availableSeries, astronomyIds, categories, categoryName, eventName, events, route, text } from "../catalog";
+import { availableSeries,  categoryName, eventName, events, route, text } from "../catalog";
 import type { Locale } from "../catalog";
 const { locale } = Astro.props as { locale: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
+const categories = [...new Set(events.map(event => event.category))];
+const scopes = [...new Set(events.map(event => event.scope))];
 const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().reverse();
 ---
 
@@ -13,11 +15,11 @@ const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().r
     <label>{t("Find an event", "Cari peristiwa")}<input name="query" type="search" autocomplete="off" /></label>
     <label>{t("Category", "Kategori")}<select name="category">
       <option value="">{t("All categories", "Semua kategori")}</option>
-      {[...Object.keys(categories), "astronomy"].map(key => <option value={key}>{categoryName(key, locale)}</option>)}
+      {categories.map(key => <option value={key}>{categoryName(key, locale)}</option>)}
     </select></label>
-    <label>{t("Scope", "Cakupan")}<select name="scope">
+    {scopes.length > 1 && <label>{t("Scope", "Cakupan")}<select name="scope">
       <option value="">{t("All scopes", "Semua cakupan")}</option><option value="indonesia">Indonesia</option><option value="international">{t("International", "Internasional")}</option>
-    </select></label>
+    </select></label>}
     <label>{t("Year", "Tahun")}<select name="year">
       <option value="">{t("All years", "Semua tahun")}</option>
       {years.map(year => <option value={year}>{year}</option>)}
@@ -43,11 +45,11 @@ const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().r
   <ul class="event-grid" data-cards>
     {[...events].sort((a,b) => b.date.localeCompare(a.date)).map(event => {
       const rows = availableSeries.filter(row => row.event.id === event.id);
-      return <li class="event-card" data-catalog-card data-event={event.id} data-category={event.category} data-astronomy={String(astronomyIds.has(event.id))}
+      return <li class="event-card" data-catalog-card data-event={event.id} data-category={event.category}
         data-scope={event.scope} data-date={event.date} data-title={eventName(event, locale)}
         data-search={event.en + " " + event.id_label + " " + rows.map(row => row.title).join(" ")}
         data-editions={rows.map(row => row.lang).join(" ")} data-rows={JSON.stringify(rows)}>
-        <small>{categoryName(astronomyIds.has(event.id) ? "astronomy" : event.category, locale)}</small>
+        <small>{categoryName(event.category, locale)}</small>
         <h3><a href={route(locale, "event/" + event.id)}>{eventName(event, locale)}</a></h3>
         <p><time datetime={event.date}>{event.date}</time> · {event.scope === "indonesia" ? "Indonesia" : t("International", "Internasional")}</p>
         <p>{rows.map(row => row.lang.toUpperCase()).join(" / ")}</p>
