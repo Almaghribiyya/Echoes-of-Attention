@@ -1,0 +1,43 @@
+---
+import { text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+---
+
+<details data-live>
+  <summary>{t("Search Wikipedia live", "Cari Wikipedia langsung")}</summary>
+  <p>{t("Optional live exploration. Wikimedia receives your search phrase or selected title. Choose an anchor to view this article around that date. Live observations remain separate from the research dataset.", "Eksplorasi langsung opsional. Wikimedia menerima kata pencarian atau judul terpilih. Pilih jangkar untuk melihat artikel di sekitar tanggal itu. Pengamatan langsung terpisah dari dataset penelitian.")}</p>
+  <form data-live-form class="control-grid">
+    <label>{t("Article title", "Judul artikel")}<input type="search" data-live-query maxlength="100" autocomplete="off" /></label>
+    <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-live-edition>
+      <option value="en">English</option><option value="id" selected={locale === "id"}>Bahasa Indonesia</option>
+    </select></label>
+    <button type="submit">{t("Search titles", "Cari judul")}</button>
+  </form>
+  <p data-live-status role="status"></p>
+  <ul data-live-titles class="local-list"></ul>
+  <form data-live-series hidden>
+    <p data-live-chosen></p>
+    <div class="control-grid">
+      <label>{t("Anchor date (UTC)", "Tanggal jangkar (UTC)")}<input type="date" data-live-date min="2015-07-01" required /></label>
+      <label>{t("Observation window", "Rentang pengamatan")}<select data-live-window>
+        <option value="short">−7 … +30</option><option value="all">−90 … +365</option>
+      </select></label>
+      <button type="submit">{t("Load daily visits", "Muat kunjungan harian")}</button>
+    </div>
+    <p data-live-series-status role="status"></p>
+    <div class="chart-plot" data-live-plot></div>
+    <p data-live-provenance class="plain-link"></p>
+    <details data-live-table hidden>
+      <summary>{t("View live observations as a table", "Tampilkan pengamatan langsung sebagai tabel")}</summary>
+      <div class="table-wrap" tabindex="0" role="region" aria-label={t("Live Wikipedia observations", "Pengamatan langsung Wikipedia")}>
+        <table><thead><tr><th scope="col">{t("Date (UTC)", "Tanggal (UTC)")}</th><th scope="col">{t("Day", "Hari")}</th><th scope="col">{t("Views", "Kunjungan")}</th></tr></thead><tbody></tbody></table>
+      </div>
+    </details>
+  </form>
+</details>
+<script>
+  import { initializeLive } from "../live";
+  initializeLive();
+</script>
