@@ -1,6 +1,28 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test("align header controls and keep every destination reachable", async ({ page }) => {
+  for (const width of [320, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.goto("/id/explore/");
+    const header = page.locator(".product-header");
+    const menu = header.locator("summary");
+    const language = header.locator("#lang-route");
+    const theme = header.locator("#theme");
+    const targets = await Promise.all([menu.boundingBox(), language.boundingBox(), theme.boundingBox()]);
+    expect(targets.every(box => box && box.width >= 44 && box.height >= 44)).toBeTruthy();
+    const centers = targets.map(box => box!.y + box!.height / 2);
+    expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(2);
+    await menu.press("Enter");
+    const menuLinks = header.locator(".site-menu > div a:visible");
+    await expect(menuLinks).toHaveCount(width <= 940 ? 8 : 4);
+    await menuLinks.first().focus();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
 test("ship both languages and production downloads", async ({ page, request }) => {
   for (const lang of ["en", "id"]) {
     const base = lang === "en" ? "/" : "/id/";
