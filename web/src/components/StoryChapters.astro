@@ -1,0 +1,107 @@
+---
+import Archivist from "./Archivist.astro";
+import Plate from "./Plate.astro";
+import { route, seriesIndex, text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+const example = seriesIndex.find(row => row.event.id === "tiktok" && row.lang === "id")!;
+const echo = new Date(Date.parse(example.event.date) + example.metric.echo_day! * 86400000).toISOString().slice(0, 10);
+const chapters = [
+  ["spark", "The Spark", "Pemicu"],
+  ["rise", "The Rise", "Kenaikan"],
+  ["decay", "The Decay", "Peluruhan"],
+  ["echo", "The Echo", "Gema"],
+  ["experiment", "The Experiment", "Eksperimen"],
+  ["remains", "What Remains?", "Apa yang Tersisa?"],
+];
+---
+
+<section class="story-index" aria-label={t("Story chapters", "Bab cerita")}>
+  <div><span data-copy="en">Story progress</span><span data-copy="id">Kemajuan cerita</span>
+    <progress data-story-progress value="0" max={chapters.length} aria-label={t("Story progress", "Kemajuan cerita")}></progress>
+  </div>
+  <details>
+    <summary><span data-copy="en">Chapters</span><span data-copy="id">Daftar bab</span></summary>
+    <ol>{chapters.map(([id,en,label]) => <li><a href={"#" + id}><span data-copy="en">{en}</span><span data-copy="id">{label}</span></a></li>)}</ol>
+  </details>
+</section>
+<section id="spark" class="story-chapter">
+  <div>
+    <small>01</small>
+    <h2><span data-copy="en">The Spark</span><span data-copy="id">Pemicu</span></h2>
+    <p data-copy="en">A dated event gives us an anchor. Here, the eclipse on 8 April 2024 lets us compare daily visits to the article before and after day zero.</p>
+    <p data-copy="id">Peristiwa bertanggal memberi kita jangkar. Gerhana 8 April 2024 memungkinkan perbandingan kunjungan harian artikel sebelum dan sesudah hari nol.</p>
+    <div class="chapter-links"><a href="https://science.nasa.gov/eclipses/future-eclipses/eclipse-2024/"><span data-copy="en">Date evidence</span><span data-copy="id">Bukti tanggal</span></a><a href="#rise"><span data-copy="en">Next chapter</span><span data-copy="id">Bab berikutnya</span></a></div>
+  </div>
+  <figure><Archivist pose="greet" /></figure>
+</section>
+<section id="rise" class="story-chapter">
+  <div>
+    <small>02</small>
+    <h2><span data-copy="en">The Rise</span><span data-copy="id">Kenaikan</span></h2>
+    <p data-copy="en">We estimate normal visits from the median on days −90 to −8. The highest count near day zero measures how far attention rose above that level.</p>
+    <p data-copy="id">Kami memperkirakan kunjungan normal dari median hari −90 sampai −8. Kunjungan tertinggi di sekitar hari nol mengukur kenaikan dari tingkat itu.</p>
+    <div class="chapter-links"><a href="#explore"><span data-copy="en">Inspect the daily chart</span><span data-copy="id">Periksa grafik harian</span></a><a href="#decay"><span data-copy="en">Next chapter</span><span data-copy="id">Bab berikutnya</span></a></div>
+  </div>
+  <figure><Archivist pose="point" /></figure>
+</section>
+<section id="decay" class="story-chapter">
+  <div>
+    <small>03</small>
+    <h2><span data-copy="en">The Decay</span><span data-copy="id">Peluruhan</span></h2>
+    <p data-copy="en">The threshold is halfway between baseline and peak. The first of three consecutive days at or below it marks the empirical half-life.</p>
+    <p data-copy="id">Ambang berada di tengah antara baseline dan puncak. Hari pertama dari tiga hari berturut-turut pada atau di bawah ambang menandai waktu paruh empiris.</p>
+    <div class="chapter-links"><a href={route(locale, "event/eclipse")} data-path="event/eclipse"><span data-copy="en">See the threshold and fitted curves</span><span data-copy="id">Lihat ambang dan kurva model</span></a><a href="#echo"><span data-copy="en">Next chapter</span><span data-copy="id">Bab berikutnya</span></a></div>
+  </div>
+  <figure><Plate scene="desk" /></figure>
+</section>
+<section id="echo" class="story-chapter">
+  <div>
+    <small>04</small>
+    <h2><span data-copy="en">The Echo</span><span data-copy="id">Gema</span></h2>
+    <p data-copy="en">A second peak can appear after a week of quieter visits. The timeline marks the recorded trigger and a candidate rebound in the Indonesian TikTok series.</p>
+    <p data-copy="id">Puncak kedua dapat muncul setelah seminggu lebih tenang. Lini masa menandai pemicu tercatat dan kandidat puncak susulan pada seri TikTok edisi Indonesia.</p>
+    <ol class="event-timeline">
+      <li><time datetime={example.event.date}>{example.event.date}</time> · <a href={example.event.source}><span data-copy="en">Documented event</span><span data-copy="id">Peristiwa terdokumentasi</span></a></li>
+      <li><time datetime={echo}>{echo}</time> · <a href={route(locale, "event/tiktok") + "?edition=id"} data-path="event/tiktok" data-route-query="?edition=id"><span data-copy="en">Candidate rebound</span><span data-copy="id">Kandidat puncak susulan</span></a></li>
+    </ol>
+    <div class="chapter-links"><a href="#experiment"><span data-copy="en">Next chapter</span><span data-copy="id">Bab berikutnya</span></a></div>
+  </div>
+  <figure><Plate scene="window" /></figure>
+</section>
+<section id="experiment" class="story-chapter">
+  <div>
+    <small>05</small>
+    <h2><span data-copy="en">The Experiment</span><span data-copy="id">Eksperimen</span></h2>
+    <p data-copy="en">Draw the decline, adjust a model, or compare a past forecast with the week it could not see.</p>
+    <p data-copy="id">Gambar penurunan, atur model, atau bandingkan ramalan historis dengan minggu yang disembunyikan.</p>
+    <div class="chapter-links"><a href={route(locale, "experiments")} data-path="experiments"><span data-copy="en">Open experiments</span><span data-copy="id">Buka eksperimen</span></a><a href="#remains"><span data-copy="en">Next chapter</span><span data-copy="id">Bab berikutnya</span></a></div>
+  </div>
+  <figure><Archivist pose="read" /></figure>
+</section>
+<section id="remains" class="story-chapter">
+  <div>
+    <small>06</small>
+    <h2><span data-copy="en">What Remains?</span><span data-copy="id">Apa yang Tersisa?</span></h2>
+    <p data-copy="en">Article visits measure activity around an event. An edition identifies the article language. Browse the methods and sources to see what each timeline can support.</p>
+    <p data-copy="id">Kunjungan artikel mengukur aktivitas di sekitar peristiwa. Edisi menunjukkan bahasa artikel. Periksa metode dan sumber untuk melihat apa yang dapat didukung setiap lini masa.</p>
+    <div class="chapter-links">
+      <a href={route(locale, "explore")} data-path="explore"><span data-copy="en">Explore all events</span><span data-copy="id">Jelajahi semua peristiwa</span></a>
+      <a href={route(locale, "research")} data-path="research"><span data-copy="en">Read the methods</span><span data-copy="id">Baca metode</span></a>
+      <a href={route(locale, "journal")} data-path="journal"><span data-copy="en">Open the journal</span><span data-copy="id">Buka jurnal</span></a>
+    </div>
+  </div>
+  <figure><Archivist pose="close" /><Plate scene="closing" /></figure>
+</section>
+<script>
+  const chapters = [...document.querySelectorAll(".story-chapter")];
+  const progress = document.querySelector<HTMLProgressElement>("[data-story-progress]");
+  const tracker = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      entry.target.classList.toggle("is-current", entry.isIntersecting);
+      if (entry.isIntersecting && progress) progress.value = chapters.indexOf(entry.target) + 1;
+    }
+  }, { rootMargin: "-15% 0px -40% 0px" });
+  chapters.forEach(chapter => tracker.observe(chapter));
+</script>
