@@ -96,7 +96,7 @@ Snapshot SHA-256 `{data['sha256']}`. Export runtime Python {manifest['python']}.
 
 
 if __name__ == "__main__":
-    result = load(PUBLIC / "data/extension-analysis.json")
+    result = load(ROOT / "research/artifacts/extension-analysis.json")
     manifest = load(PUBLIC / "data/extension-v1/manifest.json")
     assert result["sha256"] == manifest["sha256"]
     report = markdown(result, manifest)

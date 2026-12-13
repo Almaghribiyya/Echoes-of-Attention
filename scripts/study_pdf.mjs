@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 
 const [source, output] = process.argv.slice(2);
 const markup = await fs.readFile(source, "utf8");
-const analysis = JSON.parse(await fs.readFile(new URL("../web/public/data/extension-analysis.json", import.meta.url), "utf8"));
+const analysis = JSON.parse(await fs.readFile(new URL("../research/artifacts/extension-analysis.json", import.meta.url), "utf8"));
 const statuses = [["observed","Measured"],["weak_signal","Weak"],["insufficient","Incomplete"]];
 const bars = statuses.map(([key,label]) => {
   const count = analysis.summary.status[key] ?? 0;

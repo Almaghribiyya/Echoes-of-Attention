@@ -48,7 +48,7 @@ def test_extension_manifest_hashes_match_files() -> None:
 
 
 def test_pilot_analysis_schema_minimum() -> None:
-    analysis = _read_json(PUBLIC / "pilot-analysis.json")
+    analysis = _read_json(ROOT / "research/artifacts/pilot-analysis.json")
     assert analysis["version"] == "pilot-v1"
     assert analysis["events"] == 6
     assert analysis["series"] == 12
