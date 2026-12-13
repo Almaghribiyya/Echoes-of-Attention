@@ -1,0 +1,46 @@
+---
+import ChartPanel from "./ChartPanel.astro";
+import { categoryName, eventName, route, seriesIndex, text } from "../catalog";
+import type { EventInfo, Locale } from "../catalog";
+const { locale, event } = Astro.props as { locale: Locale; event: EventInfo };
+const t = (en: string, id: string) => text(locale, en, id);
+const rows = seriesIndex.filter(row => row.event.id === event.id);
+const version = rows[0].version;
+---
+
+<p><a href={route(locale, "explore")}>{t("All events", "Semua peristiwa")}</a></p>
+<small>{categoryName(event.category, locale)} · {version}</small>
+<h1>{eventName(event, locale)}</h1>
+<p>{t("Anchor", "Jangkar")} <time datetime={event.date}>{event.date}</time> UTC · <a href={event.source}>{t("Date evidence", "Bukti tanggal")}</a> · <a href={`https://www.wikidata.org/wiki/${event.qid}`}>Wikidata</a></p>
+<section data-detail data-series={JSON.stringify(rows)}>
+  <div class="control-grid">
+    <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-edition><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
+    <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
+    <label>{t("Chart", "Grafik")}<select data-mode>
+      <option value="daily">{t("Daily visits", "Kunjungan harian")}</option>
+      <option value="exponential">{t("Exponential decay", "Peluruhan eksponensial")}</option>
+      <option value="power">{t("Shifted power law", "Hukum pangkat bergeser")}</option>
+      <option value="stretched">{t("Stretched exponential", "Eksponensial teregang")}</option>
+    </select></label>
+  </div>
+  <p data-series-source class="plain-link"></p>
+  <dl class="data-metrics">
+    <div><dt>{t("Daily baseline", "Kunjungan normal")}</dt><dd data-baseline>—</dd></div>
+    <div><dt>{t("Peak visits", "Puncak kunjungan")}</dt><dd data-peak>—</dd></div>
+    <div><dt>{t("Empirical half-life", "Waktu paruh empiris")}</dt><dd data-half>—</dd></div>
+  </dl>
+  <ChartPanel {locale} />
+  <p data-echo></p>
+  <p data-fit></p>
+  <div class="actions">
+    <button type="button" data-bookmark aria-pressed="false">{t("Bookmark", "Tandai")}</button>
+    <a data-share href={route(locale, "event/" + event.id)}>{t("Link to this chart", "Tautan grafik ini")}</a>
+    <a data-series-download href={rows[0].path} download>{t("Download series JSON", "Unduh JSON seri")}</a>
+    <a href={version === "pilot-v1" ? "/data/daily.csv" : "/data/extension-v1/daily.csv"} download>CSV</a>
+  </div>
+  <p><a href={route(locale,"research")}>{t("Estimator, uncertainty, and limitations", "Estimator, ketidakpastian, dan keterbatasan")}</a></p>
+</section>
+<script>
+  import { initializeDetail } from "../views";
+  void initializeDetail();
+</script>

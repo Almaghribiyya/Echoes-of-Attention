@@ -1,0 +1,32 @@
+---
+import ChartPanel from "./ChartPanel.astro";
+import { availableSeries, eventName, events, text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(eventName(b, locale), locale));
+---
+
+<h1>{t("Compare events", "Bandingkan peristiwa")}</h1>
+<p class="page-lead">{t("Align up to three events on day zero. Percent excess sets each series’ local peak to 100% above its baseline.", "Sejajarkan hingga tiga peristiwa pada hari nol. Persentase lonjakan menempatkan puncak lokal setiap seri pada 100% di atas baseline.")}</p>
+<section data-compare data-series={JSON.stringify(availableSeries)}>
+  <fieldset class="control-grid">
+    <legend>{t("One to three events", "Satu hingga tiga peristiwa")}</legend>
+    {[1, 2, 3].map(index => <label>{t("Event", "Peristiwa")} {index}<select data-case={index}>
+      {index !== 1 && <option value="">{t("None", "Kosong")}</option>}
+      {options.map(event => <option value={event.id} selected={index === 1 && event.id === "eclipse"}>{eventName(event, locale)}</option>)}
+    </select></label>)}
+  </fieldset>
+  <div class="control-grid">
+    <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-edition><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
+    <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
+    <label>{t("Units", "Satuan")}<select data-mode><option value="raw">{t("Views per day", "Kunjungan per hari")}</option><option value="excess">{t("Percent excess", "Persen lonjakan")}</option></select></label>
+  </div>
+  <ChartPanel {locale} />
+  <ul data-sources class="method-list"></ul>
+  <a data-share href="">{t("Link to this comparison", "Tautan perbandingan ini")}</a>
+</section>
+<script>
+  import { initializeCompare } from "../views";
+  void initializeCompare();
+</script>
