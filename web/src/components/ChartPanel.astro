@@ -1,0 +1,35 @@
+---
+import { text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+---
+
+<div class="panel chart-panel" data-chart-panel>
+  <p data-chart-status role="status">{t("Loading observations…", "Memuat pengamatan…")}</p>
+  <div class="chart-plot" data-plot></div>
+  <ul class="chart-key" data-legend></ul>
+  <label class="chart-cursor">
+    <span>{t("Day after the anchor", "Hari relatif ke jangkar")}</span>
+    <input type="range" min="-7" max="30" value="0" data-day />
+  </label>
+  <output data-day-value></output>
+  <div class="actions">
+    <button data-export="svg" type="button">{t("Save SVG", "Simpan SVG")}</button>
+    <button data-export="png" type="button">{t("Save PNG", "Simpan PNG")}</button>
+  </div>
+  <details data-rows>
+    <summary>{t("View chart data as a table", "Tampilkan data grafik sebagai tabel")}</summary>
+    <div class="table-wrap" tabindex="0" role="region" aria-label={t("Daily observations", "Pengamatan harian")}>
+      <table>
+        <caption class="visually-hidden">{t("Chart observations by relative day", "Pengamatan berdasarkan hari relatif")}</caption>
+        <thead></thead><tbody></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button type="button" data-prev>{t("Previous days", "Hari sebelumnya")}</button>
+      <span data-page-description></span>
+      <button type="button" data-next>{t("Next days", "Hari berikutnya")}</button>
+    </div>
+  </details>
+</div>
