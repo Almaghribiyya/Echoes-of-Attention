@@ -1,0 +1,4 @@
+interface:
+  display_name: "Echoes Web"
+  short_description: "Bangun cerita interaktif dan grafik responsif"
+  default_prompt: "Gunakan $echoes-web untuk kembangkan satu alur dari kuis ke grafik dan tabel dwibahasa."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Echoes Data"
+  short_description: "Kurasi peristiwa dan validasi snapshot Wikimedia"
+  default_prompt: "Gunakan $echoes-data untuk audit pasangan artikel, bukti tanggal, dan cakupan setiap sel."

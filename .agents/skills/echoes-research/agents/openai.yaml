@@ -1,0 +1,4 @@
+interface:
+  display_name: "Echoes Research"
+  short_description: "Uji statistik, model dan reproduksi hasil"
+  default_prompt: "Gunakan $echoes-research untuk periksa estimator dan bandingkan tiga kurva dengan persistence."

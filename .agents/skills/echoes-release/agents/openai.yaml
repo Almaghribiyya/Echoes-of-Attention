@@ -1,0 +1,4 @@
+interface:
+  display_name: "Echoes Release"
+  short_description: "Verifikasi kualitas dan siapkan dry-run Cloudflare"
+  default_prompt: "Gunakan $echoes-release untuk jalankan verifikasi lokal dan siapkan laporan tanpa memublikasikan situs."
