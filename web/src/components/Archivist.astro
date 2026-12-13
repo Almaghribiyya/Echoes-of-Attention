@@ -1,0 +1,57 @@
+---
+interface Props {
+  pose: "greet" | "read" | "point" | "close";
+}
+const { pose } = Astro.props;
+const hatch = `vest-${pose}`;
+const paper = `paper-${pose}`;
+---
+
+<svg viewBox="0 0 240 242" class="archivist" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id={hatch} patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(-29)">
+      <path d="M0 0v5" stroke="#bec7ac" stroke-opacity=".56" stroke-width=".6" />
+    </pattern>
+    <pattern id={paper} patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(40)">
+      <path d="M0 0v7" stroke="#9f755a" stroke-opacity=".17" stroke-width="1" />
+    </pattern>
+  </defs>
+  <path d="M23 219V118a97 97 0 0 1 194 0v101Z" fill="#f4ead4" stroke="currentColor" />
+  <path d="M28 218V118a92 92 0 0 1 184 0v100Z" fill={`url(#${paper})`} stroke="#9d9178" stroke-width=".65" />
+  <path d="M36 110h33m-22-7v14M176 78h26m-13-9v18M42 143h20m-11-7v14" fill="none" stroke="#9f755a" stroke-width=".9" />
+  <g stroke="#26392c" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M69 220l7-73q18-13 32-15l29 1q21 2 37 14l8 73Z" fill="#f3e4c9" />
+    <path d="M104 112l-1 25 20 20 20-21-2-23Z" fill="#dcae85" />
+    <path d="M97 136l25 37 22-37q18 5 25 17l-5 67H83l-4-67q6-11 18-17Z" fill="#37564a" />
+    <path d="M97 136l25 37 22-37q18 5 25 17l-5 67H83l-4-67q6-11 18-17Z" fill={`url(#${hatch})`} />
+    <path d="M103 133l19 15 19-15 9 6-9 24-19-14-16 14-12-24Z" fill="#f7edd9" />
+    <path d="M122 176l-1 44m-29-26h18m27 6h21" fill="none" stroke="#b8c2a8" stroke-width=".8" />
+    {[181, 194, 207].map(y => <circle cx="125" cy={y} r="2.2" fill="#e3be8c" stroke-width=".7" />)}
+    <path d="M91 82q-11-7-11 4t12 14m60-19q11-6 10 5t-10 13" fill="#dcae85" />
+    <path d="M90 70q3-29 31-31 31-1 33 32v24q-5 28-24 36-7 4-17 0-21-9-23-36Z" fill="#e8bc95" />
+    <path d="M88 88l2-19q16-2 29-20 10 17 35 25l2 13 3-24q-3-15-15-22-14-14-37-6-24 7-25 28Z" fill="#263a30" />
+    <path d="M89 62q12-16 24-17m-23 12q10-13 21-14m17 2q10 12 23 15m-24-10q12 13 24 16" stroke="#8f9c79" stroke-width=".82" fill="none" />
+    <path d="M98 76l13-3m22 1 13 3m-25 8-4 17 7 1m-11 11q10 4 17-1m-34-13 4 10m43-9-4 10" fill="none" stroke-width="1" />
+    <circle cx="105" cy="88" r="12.5" fill="none" />
+    <circle cx="140" cy="88" r="12.5" fill="none" />
+    <path d="M117 86q5-4 11 0m-35-2-9-3m68 3 8-5" fill="none" />
+    <circle cx="106" cy={pose === "read" ? 91 : 87} r="1.55" fill="#26392c" />
+    <circle cx="138" cy={pose === "read" ? 91 : 87} r="1.55" fill="#26392c" />
+    {pose === "greet" && <g class="archivist-hand">
+      <path d="M84 169q-15 19-31 6l-13-31 13-6 13 21 9-13" fill="#f3e4c9" />
+      <path d="M41 144l-7-9-5-19q0-5 4-2l6 14-3-21q2-5 5-1l5 19-1-22q3-3 5 2l2 19 3-16q5-2 5 4l-1 24-7 9Z" fill="#e8bc95" />
+    </g>}
+    {pose === "point" && <g class="archivist-hand">
+      <path d="M161 152q13 20 26 10l22-18 6 11-28 29q-12 10-25-5" fill="#f3e4c9" />
+      <path d="M205 145l4-10 22-7q5 1 2 4l-16 7 9 1q4 3-1 5l-9 8Z" fill="#e8bc95" />
+    </g>}
+    {(pose === "read" || pose === "close") && <>
+      <path d="M72 154q-16 28 11 49l21-7-8-14-9 1m82-26q20 23-3 42l-27-3 8-14 15 3" fill="#f3e4c9" />
+      {pose === "read"
+        ? <path d="M80 171q29-4 42 13 18-17 43-14l-4 34q-25-1-39 8-15-10-38-9Z M122 184v28" fill="#b97053" />
+        : <path d="M84 176l75 2-4 27-70-3Z M92 181l60 2-3 14-58-1Z" fill="#b97053" />}
+      <path d="M79 183q10-7 16 3l-1 10-9 3-6-5m87-10q-9-6-15 4l1 10 7 2 7-6" fill="#e8bc95" />
+    </>}
+  </g>
+  <path d="M17 220h206m-192 7h179m-148 6h120" stroke="currentColor" fill="none" stroke-width=".9" />
+</svg>
