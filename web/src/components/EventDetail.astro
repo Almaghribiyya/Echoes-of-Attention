@@ -1,45 +1,30 @@
 ---
+import { describeAttention } from "../attention";
 import ChartPanel from "./ChartPanel.astro";
 import { categoryName, eventName, route, seriesIndex, text } from "../catalog";
 import type { EventInfo, Locale } from "../catalog";
 const { locale, event } = Astro.props as { locale: Locale; event: EventInfo };
 const t = (en: string, id: string) => text(locale, en, id);
 const rows = seriesIndex.filter(row => row.event.id === event.id);
-const version = rows[0].version;
+const first = rows.find(row => row.lang === locale && row.n) ?? rows.find(row => row.n);
 ---
 
 <p><a href={route(locale, "explore")}>{t("All events", "Semua peristiwa")}</a></p>
-<small>{categoryName(event.category, locale)} · {version}</small>
+<small>{categoryName(event.category, locale)}</small>
 <h1>{eventName(event, locale)}</h1>
-<p>{t("Anchor", "Jangkar")} <time datetime={event.date}>{event.date}</time> UTC · <a href={event.source}>{t("Date evidence", "Bukti tanggal")}</a> · <a href={`https://www.wikidata.org/wiki/${event.qid}`}>Wikidata</a></p>
+<p>{t("Event date", "Tanggal peristiwa")} <time datetime={event.date}>{event.date}</time> UTC · <a href={event.source}>{t("Date evidence", "Bukti tanggal")}</a> · <a href={`https://www.wikidata.org/wiki/${event.qid}`}>Wikidata</a></p>
 <section data-detail data-series={JSON.stringify(rows)}>
+  <p class="attention-answer" data-attention role="status">{describeAttention(first, locale)}</p>
+  <p>{t("This estimate describes Wikipedia reading activity.", "Angka ini menggambarkan aktivitas membaca artikel Wikipedia.")}</p>
+  {event.link_type === "proxy" && <p>{t("This article covers a wider topic, so other events can affect its views.", "Artikel ini mencakup topik yang lebih luas sehingga peristiwa lain dapat memengaruhi kunjungannya.")}</p>}
+  <a data-compare-link href={route(locale, "compare") + "?" + new URLSearchParams({ a: event.id, edition: first?.lang ?? locale })}>{t("Compare this event", "Bandingkan peristiwa ini")}</a>
   <div class="control-grid">
     <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-edition><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
     <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
-    <label>{t("Chart", "Grafik")}<select data-mode>
-      <option value="daily">{t("Daily visits", "Kunjungan harian")}</option>
-      <option value="exponential">{t("Exponential decay", "Peluruhan eksponensial")}</option>
-      <option value="power">{t("Shifted power law", "Hukum pangkat bergeser")}</option>
-      <option value="stretched">{t("Stretched exponential", "Eksponensial teregang")}</option>
-    </select></label>
   </div>
   <p data-series-source class="plain-link"></p>
-  <dl class="data-metrics">
-    <div><dt>{t("Daily baseline", "Kunjungan normal")}</dt><dd data-baseline>—</dd></div>
-    <div><dt>{t("Peak visits", "Puncak kunjungan")}</dt><dd data-peak>—</dd></div>
-    <div><dt>{t("Empirical half-life", "Waktu paruh empiris")}</dt><dd data-half>—</dd></div>
-  </dl>
   <ChartPanel {locale} />
-  <p data-echo></p>
-  <p data-fit></p>
-  <div class="actions">
-    <button type="button" data-bookmark aria-pressed="false">{t("Bookmark", "Tandai")}</button>
-    <a data-share href={route(locale, "event/" + event.id)}>{t("Link to this chart", "Tautan grafik ini")}</a>
-    <a data-series-download href={rows[0].path} download>{t("Download series JSON", "Unduh JSON seri")}</a>
-    <a href={version === "pilot-v1" ? "/data/daily.csv" : "/data/extension-v1/daily.csv"} download>CSV</a>
-  </div>
-  <p data-journal-feedback role="status"></p>
-  <p><a href={route(locale,"research")}>{t("Estimator, uncertainty, and limitations", "Estimator, ketidakpastian, dan keterbatasan")}</a></p>
+  <button type="button" data-retry>{t("Reload chart", "Muat ulang grafik")}</button>
 </section>
 <script>
   import { initializeDetail } from "../views";

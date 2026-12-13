@@ -1,13 +1,6 @@
-import type { EventInfo, Metric, SeriesData, SeriesInfo } from "./catalog";
+import { describeAttention } from "./attention";
+import type { EventInfo, SeriesData, SeriesInfo } from "./catalog";
 import type { Curve, LineOptions } from "./charts";
-import { readJournal, removeComparePreset, saveComparePreset, storageAvailable, toggleMark } from "./journal";
-
-type Fits = {
-  fits: { event: string; edition: string; primary: {
-    start?: number; actual?: number[];
-    models: Record<string, { fitted: number[] | null; half_days: number | null; mae: number | null; boundary: boolean }>;
-  } }[];
-};
 const payloads = new Map<string, Promise<unknown>>();
 const localized = () => document.documentElement.lang === "id";
 export const tr = (en: string, id: string) => localized() ? id : en;
@@ -21,7 +14,6 @@ const part = (root: ParentNode, selector: string) => root.querySelector<HTMLElem
 const field = (root: ParentNode, selector: string) => root.querySelector<HTMLSelectElement>(selector)!;
 const button = (root: ParentNode, selector: string) => root.querySelector<HTMLButtonElement>(selector)!;
 const link = (root: ParentNode, selector: string) => root.querySelector<HTMLAnchorElement>(selector)!;
-const missing = () => tr("Unavailable", "Tidak tersedia");
 
 export function loadJSON<T>(path: string) {
   if (!payloads.has(path)) {
@@ -89,6 +81,9 @@ export async function initializeExplorer() {
   const small = part(root, "[data-small-area]");
   const show = button(root, "[data-multiples]");
   const random = button(root, "[data-random]");
+  const searchInput = form.querySelector<HTMLInputElement>('[name="query"]')!;
+  searchInput.value = new URLSearchParams(location.search).get("q") ?? "";
+  const normalize = (value: string) => value.trim().normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
   let visible = cards;
   let ticket = 0;
   let paintSmall: (() => void) | undefined;
@@ -130,14 +125,14 @@ export async function initializeExplorer() {
   }
   function update() {
     const params = new FormData(form);
-    const query = String(params.get("query") ?? "").trim().toLocaleLowerCase();
+    const query = normalize(searchInput.value);
     visible = cards.filter(card => {
       const { category, scope, date, search, editions } = card.dataset;
-      const match = (!params.get("category") || params.get("category") === category)
+      const match = (!params.get("category") || (params.get("category") === "astronomy" ? card.dataset.astronomy === "true" : params.get("category") === category))
         && (!params.get("scope") || params.get("scope") === scope)
         && (!params.get("year") || params.get("year") === date?.slice(0, 4))
         && (!edition.value || editions?.split(" ").includes(edition.value))
-        && (!query || search?.toLocaleLowerCase().includes(query));
+        && (!query || normalize(search ?? "").includes(query));
       card.hidden = !match;
       const target = card.querySelector<HTMLAnchorElement>("h3 a")!;
       const uri = new URL(target.href);
@@ -154,7 +149,7 @@ export async function initializeExplorer() {
       ? `${number(visible.length)} ${tr("matching events", "peristiwa cocok")}`
       : tr("No matching events. Clear or change the filters.", "Tidak ada hasil. Hapus atau ubah filter."));
     random.disabled = !visible.length;
-    replaceQuery({ edition: edition.value });
+    replaceQuery({ q: searchInput.value.trim(), edition: edition.value });
     void drawMultiple();
   }
   form.addEventListener("submit", event => event.preventDefault());
@@ -274,17 +269,6 @@ async function chartPanel(root: HTMLElement) {
   };
 }
 
-function describeMetric(metric: Metric) {
-  if (metric.half_days !== null) return tr("Measured crossing", "Penurunan terukur") + ` · ${number(metric.half_days)} ${tr("days after the peak", "hari sesudah puncak")}`;
-  const messages: Record<string, string> = {
-    weak_signal: tr("The peak is weak compared with baseline variability.", "Puncak lemah dibanding variasi baseline."),
-    insufficient: tr("Insufficient observations for an estimate.", "Pengamatan belum cukup untuk estimasi."),
-    gap: tr("Missing days interrupt the crossing calculation.", "Hari yang kosong menghambat perhitungan penurunan."),
-    right_censored: tr("Follow-up ended before a crossing could be confirmed.", "Pengamatan berakhir sebelum penurunan terkonfirmasi."),
-  };
-  return messages[metric.status] ?? missing();
-}
-
 export async function initializeDetail() {
   const root = document.querySelector<HTMLElement>("[data-detail]");
   if (!root) return;
@@ -292,59 +276,33 @@ export async function initializeDetail() {
   const records = JSON.parse(root.dataset.series ?? "[]") as SeriesInfo[];
   const edition = field(root, "[data-edition]");
   const range = field(root, "[data-window]");
-  const mode = field(root, "[data-mode]");
-  const save = button(root, "[data-bookmark]");
-  const feedback = root.querySelector<HTMLElement>("[data-journal-feedback]");
   const query = new URLSearchParams(location.search);
-  for (const [control, key] of [[edition, "edition"], [range, "window"], [mode, "mode"]] as const) {
+  for (const [control, key] of [[edition, "edition"], [range, "window"]] as const) {
     selectIfAllowed(control, query.get(key));
+  }
+  if (!isEdition(query.get("edition"))) {
+    const preferred = localized() ? "id" : "en";
+    edition.value = records.find(row => row.lang === preferred && row.n)?.lang
+      ?? records.find(row => row.n)?.lang ?? preferred;
   }
   let request = 0;
   const current = () => records.find(row => row.lang === edition.value)!;
-  const updateSave = () => {
-    const row = current();
-    const saved = readJournal().marks.includes(row.event.id + "/" + row.lang);
-    save.textContent = saved ? tr("Remove bookmark", "Hapus penanda") : tr("Bookmark", "Tandai");
-    save.setAttribute("aria-pressed", String(saved));
-    save.disabled = row.n === 0;
-  };
-  save.onclick = () => {
-    const row = current();
-    const key = row.event.id + "/" + row.lang;
-    const wasSaved = readJournal().marks.includes(key);
-    toggleMark(row.event.id + "/" + row.lang);
-    updateSave();
-    if (feedback) feedback.textContent = wasSaved
-      ? tr("Bookmark removed from the local journal.", "Penanda dihapus dari jurnal lokal.")
-      : tr("Bookmark saved to the local journal.", "Penanda disimpan ke jurnal lokal.");
-    if (!storageAvailable()) save.title = tr("Changes last for this page.", "Perubahan berlaku selama halaman ini terbuka.");
-  };
   async function update() {
     const ticket = ++request;
     const row = current();
     const m = row.metric;
     const [start, end] = season(range.value);
-    const opts = { start, end, title: row.title ?? shortLabel(row.event), unit: tr("Views per day", "Kunjungan per hari"), threshold: m.threshold };
+    const opts = { start, end, title: row.title ?? shortLabel(row.event), unit: tr("Views per day", "Kunjungan per hari"), threshold: m.threshold, eventMarker: tr("Event date", "Tanggal peristiwa"), peakMarker: m.peak_day === null || m.peak === null ? undefined : { day: m.peak_day, value: m.peak, label: tr("Peak views", "Puncak kunjungan") } };
     const source = part(root!, "[data-series-source]");
-    source.replaceChildren(element("span", `${row.version} · ${row.lang.toUpperCase()} · ${tr("Cutoff", "Cutoff")} ${row.cutoff} UTC`));
+    source.textContent = row.lang === "id" ? "Wikipedia Indonesia" : "English Wikipedia";
     if (row.title) {
       source.append(" · ");
       addLink(source, row.title, `https://${row.lang}.wikipedia.org/wiki/${encodeURIComponent(row.title.replaceAll(" ", "_"))}`);
     }
-    if (row.api) {
-      source.append(" · ");
-      addLink(source, "Wikimedia Analytics API", row.api);
-    }
-    setText(root!, "[data-baseline]", number(m.baseline));
-    setText(root!, "[data-peak]", number(m.peak));
-    setText(root!, "[data-half]", number(m.half_days));
-    setText(root!, "[data-echo]", m.echo_day == null ? "" : `${tr("Candidate rebound on", "Kandidat puncak susulan pada")} ${dayDate(row.event.date, m.echo_day)}. ${tr("A dated source is needed to attribute the cause.", "Atribusi penyebab memerlukan sumber bertanggal.")}`);
-    setText(root!, "[data-fit]", "");
-    const shared = replaceQuery({ edition: edition.value, window: range.value, mode: mode.value });
-    link(root!, "[data-share]").href = shared;
-    link(root!, "[data-series-download]").href = row.path;
-    updateSave();
-    const status = m.threshold == null ? describeMetric(m) : `${describeMetric(m)} · ${tr("Dashed threshold", "Ambang garis putus-putus")} ${number(m.threshold)}`;
+    const status = describeAttention(row, localized() ? "id" : "en");
+    setText(root!, "[data-attention]", status);
+    link(root!, "[data-compare-link]").href = `${tr("/", "/id/")}compare/?${new URLSearchParams({ a: row.event.id, edition: row.lang })}`;
+    replaceQuery({ edition: edition.value, window: range.value });
     if (!row.n) {
       view.show([], opts, row.version, tr("No observations for this edition. Choose the other edition.", "Edisi ini tidak memiliki pengamatan. Pilih edisi lain."));
       return;
@@ -354,25 +312,13 @@ export async function initializeDetail() {
       const series = await loadSeries(row);
       if (ticket !== request) return;
       const lines = [{ label: tr("Observed", "Teramati"), values: series.views.slice(start + 90, end + 91) }];
-      if (mode.value !== "daily") {
-        const analysis = await loadJSON<Fits>(row.version === "pilot-v1" ? "/data/pilot-analysis.json" : "/data/extension-analysis.json");
-        if (ticket !== request) return;
-        const record = analysis.fits.find(fit => fit.event === row.event.id && fit.edition === row.lang)?.primary;
-        const model = record?.models[mode.value];
-        if (model?.fitted && record?.start != null) {
-          const fitted = Array.from({ length: end - start + 1 }, (_, index) => model.fitted?.[start + index - record.start!] ?? null);
-          lines.push({ label: tr("Fitted curve", "Kurva model"), values: fitted });
-          const residuals = (record.actual ?? []).map((value, index) => value - model.fitted![index]);
-          const min = Math.min(0, ...residuals), max = Math.max(0, ...residuals);
-          setText(root!, "[data-fit]", `${tr("Modeled half-life", "Waktu paruh model")} ${number(model.half_days)} ${tr("days", "hari")} · MAE ${number(model.mae)} · ${tr("Residual range", "Rentang residu")} ${number(min)}…${number(max)}. ${model.boundary ? tr("Fit reached a parameter bound.", "Model mencapai batas parameter.") : ""}`);
-        } else setText(root!, "[data-fit]", tr("This model has no eligible fit for the selected series.", "Model ini tidak memiliki hasil yang layak untuk seri terpilih."));
-      }
       view.show(lines, opts, `Wikimedia Analytics · ${row.version} · ${row.event.date}`, status, row.event.date);
     } catch {
-      if (ticket === request) view.show([], opts, row.version, tr("Could not load data. Change the edition or use the source links.", "Data gagal dimuat. Ganti edisi atau gunakan tautan sumber."));
+      if (ticket === request) view.show([], opts, row.version, tr("Could not load data. Try again.", "Data gagal dimuat. Coba lagi."));
     }
   }
-  [edition, range, mode].forEach(control => { control.onchange = () => void update(); });
+  [edition, range].forEach(control => { control.onchange = () => void update(); });
+  button(root, "[data-retry]").onclick = () => void update();
   await update();
 }
 
@@ -383,126 +329,51 @@ export async function initializeCompare() {
   const records = JSON.parse(root.dataset.series ?? "[]") as SeriesInfo[];
   const edition = field(root, "[data-edition]");
   const range = field(root, "[data-window]");
-  const mode = field(root, "[data-mode]");
   const cases = [...root.querySelectorAll<HTMLSelectElement>("[data-case]")];
-  const presetName = root.querySelector<HTMLInputElement>("[data-preset-name]");
-  const savePreset = root.querySelector<HTMLButtonElement>("[data-save-preset]");
-  const presetStatus = root.querySelector<HTMLElement>("[data-preset-status]");
-  const presetList = root.querySelector<HTMLElement>("[data-preset-list]");
   const query = new URLSearchParams(location.search);
-  for (const [control, key] of [[edition, "edition"], [range, "window"], [mode, "mode"], ...cases.map((control, index) => [control, ["a", "b", "c"][index]] as const)] as const) {
+  for (const [control, key] of [[edition, "edition"], [range, "window"], ...cases.map((control, index) => [control, ["a", "b", "c"][index]] as const)] as const) {
     selectIfAllowed(control, query.get(key));
   }
+  if (!isEdition(query.get("edition"))) edition.value = localized() ? "id" : "en";
+  if (!query.has("a") && !query.has("b") && !query.has("c")) cases[1].value = "webb-first-images";
   let request = 0;
-  function applyPreset(values: { cases: [string, string?, string?]; edition: "en" | "id"; window: "short" | "all"; mode: "raw" | "excess" }) {
-    [0, 1, 2].forEach(index => {
-      selectIfAllowed(cases[index], values.cases[index] ?? "");
-      if (!values.cases[index]) cases[index].value = "";
-    });
-    selectIfAllowed(edition, values.edition);
-    selectIfAllowed(range, values.window);
-    selectIfAllowed(mode, values.mode);
-    void update();
-  }
-  function renderPresets() {
-    if (!presetList) return;
-    const presets = readJournal().comparePresets;
-    if (!presets.length) {
-      presetList.replaceChildren();
-      return;
-    }
-    const items = presets.map(preset => {
-      const row = element("li");
-      const load = element("button", preset.name);
-      load.setAttribute("type", "button");
-      load.onclick = () => {
-        applyPreset(preset);
-        if (presetStatus) presetStatus.textContent = tr("Preset loaded.", "Preset diterapkan.");
-      };
-      const remove = element("button", tr("Remove", "Hapus"));
-      remove.setAttribute("type", "button");
-      remove.setAttribute("aria-label", tr("Remove ", "Hapus ") + preset.name);
-      remove.onclick = () => {
-        removeComparePreset(preset.id);
-        renderPresets();
-        if (presetStatus) presetStatus.textContent = tr("Preset removed.", "Preset dihapus.");
-      };
-      const label = element("span", `${preset.edition.toUpperCase()} · ${preset.window === "all" ? "-90…+365" : "-7…+30"} · ${preset.mode === "excess" ? tr("Percent", "Persen") : tr("Views", "Kunjungan")}`);
-      row.append(load, label, remove);
-      return row;
-    });
-    presetList.replaceChildren(...items);
-  }
   async function update() {
     const ticket = ++request;
     const chosen = cases.map(control => control.value);
     const ids = [...new Set(chosen.filter(Boolean))];
     const selected = ids.map(id => records.find(row => row.event.id === id && row.lang === edition.value));
     const [start, end] = season(range.value);
-    const percent = mode.value === "excess";
-    const unit = percent ? tr("Percent excess", "Persen lonjakan") : tr("Views per day", "Kunjungan per hari");
+    const unit = tr("Views per day", "Kunjungan per hari");
     const opts = { start, end, title: tr("Event comparison", "Perbandingan peristiwa"), unit };
     link(root!, "[data-share]").href = replaceQuery({
-      a: ids[0] ?? "", b: ids[1] ?? "", c: ids[2] ?? "", edition: edition.value, window: range.value, mode: mode.value,
+      a: ids[0] ?? "", b: ids[1] ?? "", c: ids[2] ?? "", edition: edition.value, window: range.value,
     });
     view.show([], opts, "Wikimedia Analytics", tr("Loading observations…", "Memuat pengamatan…"));
     const sources = part(root!, "[data-sources]");
     sources.replaceChildren();
-    const eligible = selected.filter((row): row is SeriesInfo => Boolean(row && (!percent || row.metric.threshold != null)));
+    const eligible = selected.filter((row): row is SeriesInfo => Boolean(row?.n));
+    selected.forEach((row, index) => {
+      const source = element("li");
+      const title = row ? shortLabel(row.event) : cases.find(control => control.value === ids[index])?.selectedOptions[0]?.text;
+      addLink(source, title ?? ids[index], `${tr("/", "/id/")}event/${ids[index]}/?edition=${edition.value}`);
+      source.append(" ? ", describeAttention(row, localized() ? "id" : "en"));
+      sources.append(source);
+    });
     try {
       const rows = await Promise.all(eligible.map(loadSeries));
       if (ticket !== request) return;
-      rows.forEach(row => {
-        const source = element("li");
-        addLink(source, shortLabel(row.event), `${tr("/", "/id/")}event/${row.event.id}/?edition=${row.lang}`);
-        source.append(` · ${row.lang.toUpperCase()} · ${row.version} · ${row.event.date}`);
-        sources.append(source);
-      });
-      const curves = rows.map(row => {
-        const m = row.metric;
-        return {
-          label: shortLabel(row.event),
-          values: row.views.slice(start + 90, end + 91).map(value =>
-            value === null || !percent ? value : 100 * (value - m.baseline!) / (m.peak! - m.baseline!)),
-        };
-      });
+      const curves = rows.map(row => ({ label: shortLabel(row.event), values: row.views.slice(start + 90, end + 91) }));
       const notices = [];
       if (ids.length < chosen.filter(Boolean).length) notices.push(tr("Duplicate choices are shown once.", "Pilihan duplikat ditampilkan sekali."));
       if (eligible.length !== ids.length) notices.push(tr("Some selections lack a series or a qualified peak for these units.", "Sebagian pilihan tidak memiliki seri atau puncak yang layak bagi satuan ini."));
       if (!curves.length) notices.push(tr("Choose another event, edition, or unit.", "Pilih peristiwa, edisi, atau satuan lain."));
       view.show(curves, opts, `Wikimedia Analytics · ${[...new Set(rows.map(row => row.version))].join(", ")}`,
-        [`${tr("Day zero is the anchor", "Hari nol adalah jangkar")} · ${unit}.`, ...notices].join(" "));
+        [`${tr("Day zero marks the event date", "Hari nol menandai tanggal peristiwa")} · ${unit}.`, ...notices].join(" "));
     } catch {
       if (ticket === request) view.show([], opts, "Wikimedia Analytics", tr("Could not load the comparison. Change a selection to retry.", "Perbandingan gagal dimuat. Ubah pilihan untuk mencoba lagi."));
     }
   }
-  savePreset?.addEventListener("click", () => {
-    const selected = [...new Set(cases.map(control => control.value).filter(Boolean))] as string[];
-    if (!selected.length) {
-      if (presetStatus) presetStatus.textContent = tr("Choose at least one event before saving a preset.", "Pilih minimal satu peristiwa sebelum menyimpan preset.");
-      return;
-    }
-    const name = presetName?.value.trim()
-      || selected.map(id => records.find(row => row.event.id === id)?.event).filter(Boolean).slice(0, 2).map(event => shortLabel(event!)).join(" + ")
-      || tr("Comparison preset", "Preset perbandingan");
-    const saved = saveComparePreset({
-      name,
-      cases: [selected[0], selected[1], selected[2]],
-      edition: edition.value === "id" ? "id" : "en",
-      window: range.value === "all" ? "all" : "short",
-      mode: mode.value === "excess" ? "excess" : "raw",
-    });
-    if (!saved) {
-      if (presetStatus) presetStatus.textContent = tr("Preset could not be saved.", "Preset gagal disimpan.");
-      return;
-    }
-    if (presetName) presetName.value = "";
-    renderPresets();
-    if (presetStatus) presetStatus.textContent = tr("Preset saved in this browser.", "Preset tersimpan di peramban ini.");
-  });
-  [edition, range, mode, ...cases].forEach(control => { control.onchange = () => void update(); });
+  [edition, range, ...cases].forEach(control => { control.onchange = () => void update(); });
   if (!isEdition(edition.value)) edition.value = "en";
-  window.addEventListener("storage", renderPresets);
-  renderPresets();
   await update();
 }

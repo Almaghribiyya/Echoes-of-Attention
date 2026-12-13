@@ -13,8 +13,8 @@ interface Props {
 const { locale, page, title } = Astro.props;
 const t = (en: string, id: string) => text(locale, en, id);
 const mobile = [
-  ["", t("Story", "Cerita")], ["explore", t("Explore", "Jelajahi")],
-  ["compare", t("Compare", "Bandingkan")], ["journal", t("Journal", "Jurnal")],
+  ["", t("Home", "Beranda")], ["explore", t("Explore", "Jelajahi")],
+  ["compare", t("Compare", "Bandingkan")],
 ];
 const explorer = page === "explore" || page === "compare" || page.startsWith("event/");
 ---
@@ -34,7 +34,7 @@ const explorer = page === "explore" || page === "compare" || page.startsWith("ev
       <slot />
     </main>
     <footer class="wrap">
-      <a href={route(locale, "about")}>Echoes of Attention</a> · <a href="https://almaghribiyya-portfolio.vercel.app/">Muhammad Rezka Al Maghribi</a>
+      <a href={route(locale, "about")}>{t("About", "Tentang")}</a> · <a href="https://almaghribiyya-portfolio.vercel.app/">Muhammad Rezka Al Maghribi</a>
     </footer>
     {explorer && <nav class="mobile-nav" aria-label={t("Explore navigation", "Navigasi eksplorasi")}>
       {mobile.map(([segment, label]) => <a href={route(locale, segment)} aria-current={segment === page ? "page" : undefined}>{label}</a>)}

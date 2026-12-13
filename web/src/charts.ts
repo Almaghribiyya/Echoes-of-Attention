@@ -10,6 +10,8 @@ export interface LineOptions {
   title: string;
   unit: string;
   cursor?: number;
+  eventMarker?: string;
+  peakMarker?: { day: number; value: number; label: string };
   threshold?: number | null;
   sharedMax?: number;
   onDay?: (day: number) => void;
@@ -49,10 +51,19 @@ export function lineChart(container: HTMLElement, curves: Curve[], options: Line
       .attr("fill", "none").attr("stroke", COLORS[index % COLORS.length])
       .attr("stroke-width", 2).attr("stroke-dasharray", DASHES[index % DASHES.length]);
   });
+  if (options.eventMarker && start <= 0 && end >= 0) {
+    visual.append("line").attr("x1", x(0)).attr("x2", x(0)).attr("y1", 12).attr("y2", bottom)
+      .attr("stroke", "var(--ink)").attr("stroke-dasharray", "2 5").append("title").text(options.eventMarker);
+  }
+  const peak = options.peakMarker;
+  if (peak && peak.day >= start && peak.day <= end) {
+    visual.append("circle").attr("cx", x(peak.day)).attr("cy", y(peak.value)).attr("r", 6)
+      .attr("fill", "var(--card)").attr("stroke", "var(--accent)").attr("stroke-width", 2).append("title").text(peak.label);
+  }
   if (options.cursor !== undefined) {
     const cursor = visual.append("line").attr("y1", 11).attr("y2", bottom)
       .attr("stroke", "var(--muted)").attr("stroke-dasharray", "3 4");
-    const marks = visual.selectAll<SVGCircleElement, Curve>("circle").data(curves).join("circle")
+    const marks = visual.selectAll<SVGCircleElement, Curve>("circle.chart-cursor-mark").data(curves).join("circle").attr("class", "chart-cursor-mark")
       .attr("r", 4).attr("fill", (_, index) => COLORS[index % COLORS.length]);
     let activeDay = options.cursor;
     const track = (day: number) => {

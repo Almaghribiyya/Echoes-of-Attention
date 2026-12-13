@@ -5,23 +5,15 @@ import type { Locale } from "../catalog";
 interface Props {
   locale: Locale;
   page: string;
-  story?: boolean;
 }
 
-const { locale, page, story = false } = Astro.props;
+const { locale, page } = Astro.props;
 const t = (en: string, id: string) => text(locale, en, id);
 const alt = locale === "en" ? "id" : "en";
 const links = [
-  ["", "Story", "Cerita"],
+  ["", "Home", "Beranda"],
   ["explore", "Explore", "Jelajahi"],
   ["compare", "Compare", "Bandingkan"],
-  ["experiments", "Experiments", "Eksperimen"],
-];
-const more = [
-  ["research", "Research", "Penelitian"],
-  ["dataset", "Dataset", "Dataset"],
-  ["journal", "Journal", "Jurnal"],
-  ["about", "About", "Tentang"],
 ];
 ---
 
@@ -37,16 +29,13 @@ const more = [
         <a class="desktop-primary" data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>
       ))}
       <details class="site-menu">
-        <summary><span data-copy="en">More</span><span data-copy="id">Menu</span></summary>
+        <summary><span data-copy="en">Menu</span><span data-copy="id">Menu</span></summary>
         <div>
           {links.map(([segment, en, id]) => <a class="mobile-primary" data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>)}
-          {more.map(([segment, en, id]) => <a data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>)}
         </div>
       </details>
       <div class="switches">
-        {story
-          ? <button id="lang" type="button" aria-label={t("Bahasa Indonesia", "English")}>{alt.toUpperCase()}</button>
-          : <a id="lang-route" data-alternate href={route(alt, page)} hreflang={alt} aria-label={t("Bahasa Indonesia", "English")}>{alt.toUpperCase()}</a>}
+        <a id="lang-route" data-alternate href={route(alt, page)} hreflang={alt} aria-label={t("Bahasa Indonesia", "English")}>{alt.toUpperCase()}</a>
         <button id="theme" type="button" aria-label={t("Dark mode", "Mode gelap")} aria-pressed="false">◐</button>
       </div>
     </nav>

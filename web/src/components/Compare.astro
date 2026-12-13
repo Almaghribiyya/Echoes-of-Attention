@@ -1,6 +1,6 @@
 ---
 import ChartPanel from "./ChartPanel.astro";
-import { availableSeries, eventName, events, text } from "../catalog";
+import { seriesIndex, eventName, events, text } from "../catalog";
 import type { Locale } from "../catalog";
 const { locale } = Astro.props as { locale: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
@@ -8,8 +8,7 @@ const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(ev
 ---
 
 <h1>{t("Compare events", "Bandingkan peristiwa")}</h1>
-<p class="page-lead">{t("Align up to three events on day zero. Percent excess sets each series’ local peak to 100% above its baseline.", "Sejajarkan hingga tiga peristiwa pada hari nol. Persentase lonjakan menempatkan puncak lokal setiap seri pada 100% di atas baseline.")}</p>
-<section data-compare data-series={JSON.stringify(availableSeries)}>
+<section data-compare data-series={JSON.stringify(seriesIndex)}>
   <fieldset class="control-grid">
     <legend>{t("One to three events", "Satu hingga tiga peristiwa")}</legend>
     {[1, 2, 3].map(index => <label>{t("Event", "Peristiwa")} {index}<select data-case={index}>
@@ -20,19 +19,9 @@ const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(ev
   <div class="control-grid">
     <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-edition><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
     <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
-    <label>{t("Units", "Satuan")}<select data-mode><option value="raw">{t("Views per day", "Kunjungan per hari")}</option><option value="excess">{t("Percent excess", "Persen lonjakan")}</option></select></label>
   </div>
-  <fieldset class="control-grid">
-    <legend>{t("Comparison presets", "Preset perbandingan")}</legend>
-    <label>{t("Preset name", "Nama preset")}
-      <input data-preset-name maxlength="64" placeholder={t("Example: Eclipses and launches", "Contoh: Gerhana dan peluncuran")} />
-    </label>
-    <button type="button" data-save-preset>{t("Save preset", "Simpan preset")}</button>
-    <p data-preset-status role="status"></p>
-  </fieldset>
-  <ul class="local-list" data-preset-list></ul>
+  <ul data-sources class="method-list attention-answer"></ul>
   <ChartPanel {locale} />
-  <ul data-sources class="method-list"></ul>
   <a data-share href="">{t("Link to this comparison", "Tautan perbandingan ini")}</a>
 </section>
 <script>

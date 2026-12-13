@@ -16,12 +16,12 @@
   box-sizing: border-box;
 }
 :root {
-  --paper: #f5f1e8;
-  --forest: #243d33;
-  --sienna: #924632;
-  --ivory: #f5f1e8;
+  --paper: #f4f0e6;
+  --forest: #15263a;
+  --gold: #d4ae70;
+  --ivory: #f4f0e6;
   --ink: var(--forest);
-  --accent: var(--sienna);
+  --accent: color-mix(in srgb, var(--gold) 40%, var(--ink));
   --green: var(--forest);
   --line: color-mix(in srgb, var(--ink) 28%, var(--paper));
   --card: color-mix(in srgb, var(--paper) 78%, white);
@@ -31,7 +31,7 @@
 :root.dark {
   --paper: color-mix(in srgb, var(--forest) 64%, black);
   --ink: var(--ivory);
-  --accent: color-mix(in srgb, var(--sienna) 50%, var(--ivory));
+  --accent: var(--gold);
   --green: var(--ivory);
   --card: color-mix(in srgb, var(--paper) 91%, var(--ivory));
   color-scheme: dark;
@@ -51,7 +51,6 @@ body {
 .bar,
 .logo,
 nav,
-.guess,
 .actions {
   display: flex;
   align-items: center;
@@ -101,15 +100,7 @@ button[aria-pressed="true"] {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
-.hero {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  align-items: center;
-  gap: clamp(28px, 5vw, 72px);
-  padding: clamp(36px, 6vw, 80px) 0 52px;
-}
-small,
-figcaption {
+small {
   letter-spacing: 2px;
   font-size: 13px;
   font-weight: 650;
@@ -117,8 +108,7 @@ figcaption {
   text-transform: uppercase;
 }
 h1,
-h2,
-dd {
+h2 {
   font:
     500 clamp(48px, 5.8vw, 76px)/1.03 Newsreader,
     serif;
@@ -130,40 +120,9 @@ h2 {
   font-size: clamp(40px, 5vw, 64px);
   margin: 16px 0 30px;
 }
-figure {
-  margin: 0;
-  color: var(--green);
-  text-align: center;
-}
-figure svg {
-  width: 100%;
-  max-width: 470px;
-}
-figcaption {
-  font-size: 11px;
-}
-.hero p {
-  max-width: 470px;
-  font-size: 20px;
-}
-.guess {
-  margin-top: 25px;
-}
-#reply {
-  font-size: 17px;
-  color: var(--accent);
-  min-height: 1.6em;
-  margin: 10px 0;
-}
-#explore,
 footer.wrap {
   border-top: 1px solid var(--line);
   padding: 36px 0;
-}
-.choose {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 16px;
 }
 label {
   min-width: 0;
@@ -181,40 +140,9 @@ select {
   border: 1px solid var(--line);
   padding: 24px;
 }
-dl {
-  display: flex;
-  gap: 10%;
-  margin: 0;
-}
-dt,
-#source,
-#summary,
-#links,
 footer.wrap {
   font-size: 16px;
   color: var(--muted);
-}
-dd {
-  font-size: clamp(23px, 4vw, 44px);
-  margin: 10px 0;
-}
-#plot {
-  width: 100%;
-  height: 275px;
-  color: var(--green);
-  touch-action: pan-y;
-}
-#plot text {
-  font:
-    14px Source,
-    sans-serif;
-  fill: var(--muted);
-}
-.cursor {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  align-items: center;
 }
 input {
   flex: auto;
@@ -251,34 +179,13 @@ td:first-child,
 th:first-child {
   text-align: left;
 }
-#book button {
-  margin: 6px 8px 16px 0;
-}
 @media (max-width: 760px) {
-  .hero {
-    grid-template-columns: 1fr;
-    gap: 12px;
-    padding: 24px 0;
-  }
-  .hero figure {
-    grid-row: 1;
-  }
-  .hero svg {
-    max-width: 203px;
-  }
-  .hero p {
-    font-size: 18px;
-  }
-  .choose {
-    grid-template-columns: 1fr;
-  }
   .logo {
     font-size: 21px;
     gap: 6px;
   }
   nav,
-  .bar,
-  .guess {
+  .bar {
     gap: 7px;
   }
   h1 {
@@ -288,31 +195,12 @@ th:first-child {
   .panel {
     padding: 12px;
   }
-  dl {
-    justify-content: space-between;
-    gap: 4px;
-  }
-  dt {
-    font-size: 13px;
-  }
-  #plot {
-    height: 220px;
-  }
   .actions {
     gap: 11px;
   }
   small {
     letter-spacing: 1px;
     font-size: 12px;
-  }
-  .guess button {
-    padding-inline: 11px;
-  }
-  #reply:empty {
-    min-height: 0;
-  }
-  .cursor input {
-    width: 100%;
   }
 }
 @media (max-width: 375px) {
@@ -323,27 +211,11 @@ th:first-child {
   .logo {
     font-size: 19px;
   }
-  dt {
-    max-width: 75px;
-    min-height: 38px;
-  }
-  dd {
-    font-size: 21px;
-  }
 }
 @media (prefers-reduced-motion: no-preference) {
   button {
     transition:
       background 0.16s,
       color 0.16s;
-  }
-  .hero > figure svg {
-    animation: rise 0.24s ease-out;
-  }
-  @keyframes rise {
-    from {
-      opacity: 0.25;
-      transform: translateY(6px);
-    }
   }
 }

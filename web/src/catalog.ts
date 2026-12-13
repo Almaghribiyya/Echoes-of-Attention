@@ -66,4 +66,5 @@ export const text = (locale: Locale, en: string, id: string) => locale === "id" 
 export const eventName = (event: EventInfo, locale: Locale) => text(locale, event.en, event.id_label);
 export const route = (locale: Locale, page = "") => `${locale === "id" ? "/id/" : "/"}${page ? page + "/" : ""}`;
 export const seriesKey = (row: SeriesInfo) => row.event.id + "/" + row.lang;
-export const categoryName = (category: string, locale: Locale) => text(locale, ...categories[category as Category]);
+export const astronomyIds = new Set(["eclipse", "m87-image", "webb-first-images", "artemis-ii-launch"]);
+export const categoryName = (category: string, locale: Locale) => category === "astronomy" ? text(locale, "Astronomy", "Astronomi") : text(locale, ...categories[category as Category]);

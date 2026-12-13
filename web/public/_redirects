@@ -1,0 +1,16 @@
+/research /about/ 302
+/research/ /about/ 302
+/dataset /explore/ 302
+/dataset/ /explore/ 302
+/experiments /explore/ 302
+/experiments/ /explore/ 302
+/journal / 302
+/journal/ / 302
+/id/research /id/about/ 302
+/id/research/ /id/about/ 302
+/id/dataset /id/explore/ 302
+/id/dataset/ /id/explore/ 302
+/id/experiments /id/explore/ 302
+/id/experiments/ /id/explore/ 302
+/id/journal /id/ 302
+/id/journal/ /id/ 302

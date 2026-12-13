@@ -1,20 +1,19 @@
 ---
-import LiveExplorer from "./LiveExplorer.astro";
-import { availableSeries, categories, categoryName, eventName, events, route, text } from "../catalog";
+import { availableSeries, astronomyIds, categories, categoryName, eventName, events, route, text } from "../catalog";
 import type { Locale } from "../catalog";
 const { locale } = Astro.props as { locale: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
 const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().reverse();
 ---
 
-<h1>{t("Explore the data", "Jelajahi data")}</h1>
-<p class="page-lead">{t("Find an event, choose a Wikipedia edition, and examine the daily visits around the anchor date.", "Temukan peristiwa, pilih edisi Wikipedia, lalu periksa kunjungan harian di sekitar tanggal jangkar.")}</p>
+<h1>{t("Explore events", "Jelajahi peristiwa")}</h1>
+<p class="page-lead">{t("Find an event, choose a Wikipedia edition, and examine the daily visits around the event date.", "Temukan peristiwa, pilih edisi Wikipedia, lalu periksa kunjungan harian di sekitar tanggal peristiwa.")}</p>
 <section data-explorer aria-label={t("Static catalog", "Katalog statis")}>
   <form class="control-grid" data-filters>
     <label>{t("Find an event", "Cari peristiwa")}<input name="query" type="search" autocomplete="off" /></label>
     <label>{t("Category", "Kategori")}<select name="category">
       <option value="">{t("All categories", "Semua kategori")}</option>
-      {Object.keys(categories).map(key => <option value={key}>{categoryName(key, locale)}</option>)}
+      {[...Object.keys(categories), "astronomy"].map(key => <option value={key}>{categoryName(key, locale)}</option>)}
     </select></label>
     <label>{t("Scope", "Cakupan")}<select name="scope">
       <option value="">{t("All scopes", "Semua cakupan")}</option><option value="indonesia">Indonesia</option><option value="international">{t("International", "Internasional")}</option>
@@ -27,7 +26,7 @@ const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().r
       <option value="">{t("Either edition", "Salah satu edisi")}</option><option value="en">English</option><option value="id">Bahasa Indonesia</option>
     </select></label>
     <label>{t("Sort", "Urutkan")}<select name="order">
-      <option value="recent">{t("Latest anchor", "Jangkar terbaru")}</option><option value="early">{t("Earliest anchor", "Jangkar terlama")}</option><option value="name">{t("Event name", "Nama peristiwa")}</option>
+      <option value="recent">{t("Most recent", "Terbaru")}</option><option value="early">{t("Oldest", "Terlama")}</option><option value="name">{t("Event name", "Nama peristiwa")}</option>
     </select></label>
   </form>
   <div class="actions">
@@ -44,19 +43,18 @@ const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().r
   <ul class="event-grid" data-cards>
     {[...events].sort((a,b) => b.date.localeCompare(a.date)).map(event => {
       const rows = availableSeries.filter(row => row.event.id === event.id);
-      return <li class="event-card" data-catalog-card data-event={event.id} data-category={event.category}
+      return <li class="event-card" data-catalog-card data-event={event.id} data-category={event.category} data-astronomy={String(astronomyIds.has(event.id))}
         data-scope={event.scope} data-date={event.date} data-title={eventName(event, locale)}
         data-search={event.en + " " + event.id_label + " " + rows.map(row => row.title).join(" ")}
         data-editions={rows.map(row => row.lang).join(" ")} data-rows={JSON.stringify(rows)}>
-        <small>{categoryName(event.category, locale)}</small>
+        <small>{categoryName(astronomyIds.has(event.id) ? "astronomy" : event.category, locale)}</small>
         <h3><a href={route(locale, "event/" + event.id)}>{eventName(event, locale)}</a></h3>
         <p><time datetime={event.date}>{event.date}</time> · {event.scope === "indonesia" ? "Indonesia" : t("International", "Internasional")}</p>
-        <p>{rows.map(row => row.lang.toUpperCase()).join(" / ")} · {rows[0]?.version}</p>
+        <p>{rows.map(row => row.lang.toUpperCase()).join(" / ")}</p>
       </li>;
     })}
   </ul>
 </section>
-<LiveExplorer {locale} />
 <script>
   import { initializeExplorer } from "../views";
   void initializeExplorer();
