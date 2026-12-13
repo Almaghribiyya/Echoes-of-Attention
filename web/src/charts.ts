@@ -54,17 +54,33 @@ export function lineChart(container: HTMLElement, curves: Curve[], options: Line
       .attr("stroke", "var(--muted)").attr("stroke-dasharray", "3 4");
     const marks = visual.selectAll<SVGCircleElement, Curve>("circle").data(curves).join("circle")
       .attr("r", 4).attr("fill", (_, index) => COLORS[index % COLORS.length]);
+    let activeDay = options.cursor;
     const track = (day: number) => {
+      activeDay = day;
       cursor.attr("x1", x(day)).attr("x2", x(day));
       marks.attr("cx", x(day)).attr("cy", row => y(row.values[day - start] ?? 0))
         .attr("visibility", row => row.values[day - start] == null ? "hidden" : "visible");
     };
     track(options.cursor);
     if (onDay) {
+      visual.attr("tabindex", "0").attr("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown Home End PageUp PageDown");
       visual.on("pointerdown pointermove", (event: PointerEvent) => {
         if (event.type === "pointermove" && event.pointerType !== "mouse" && !event.buttons) return;
         const bounds = visual.node()!.getBoundingClientRect();
         const day = Math.max(start, Math.min(end, Math.round(x.invert(event.clientX - bounds.left))));
+        track(day);
+        onDay(day);
+      });
+      visual.on("keydown", (event: KeyboardEvent) => {
+        const step = event.key === "PageUp" || event.key === "PageDown" ? 7 : 1;
+        const delta = event.key === "ArrowLeft" || event.key === "ArrowDown" || event.key === "PageDown" ? -step
+          : event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "PageUp" ? step
+          : event.key === "Home" ? start - activeDay
+          : event.key === "End" ? end - activeDay
+          : 0;
+        if (!delta) return;
+        event.preventDefault();
+        const day = Math.max(start, Math.min(end, activeDay + delta));
         track(day);
         onDay(day);
       });

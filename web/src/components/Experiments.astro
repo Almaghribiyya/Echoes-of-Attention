@@ -73,6 +73,16 @@ const t = (en: string, id: string) => text(locale, en, id);
   <p data-experiment-storage role="status"></p>
 </section>
 <script>
-  import { initializeExperiments } from "../experiments";
-  void initializeExperiments();
+  const load = async () => {
+    const { initializeExperiments } = await import("../experiments");
+    await initializeExperiments();
+  };
+  const idle = (window as Window & typeof globalThis & {
+    requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number;
+  }).requestIdleCallback;
+  if (idle) {
+    idle(() => { void load(); }, { timeout: 800 });
+  } else {
+    window.setTimeout(() => { void load(); }, 0);
+  }
 </script>

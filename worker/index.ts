@@ -15,8 +15,10 @@ function reply(data: unknown, status = 200) {
 const DAY = 86_400_000;
 const FIRST_DAY = Date.parse("2015-07-01T00:00:00Z");
 const WIKIMEDIA = "https://wikimedia.org/api/rest_v1/metrics/pageviews/per-article/";
+const CACHE_TTL = 120_000;
 let freeAfter = 0;
 let remaining = 30;
+const memo = new Map<string, { until: number; response: Response }>();
 
 function takeBudget() {
   const now = Date.now();
@@ -37,6 +39,54 @@ function bounded(value: string | null, fallback: number, maximum: number) {
   if (value === null) return fallback;
   if (!/^-?\d{1,4}$/u.test(value)) return null;
   return Math.min(maximum, Math.max(0, Number(value)));
+}
+
+function fromCache(key: string) {
+  const hit = memo.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.until) {
+    memo.delete(key);
+    return null;
+  }
+  return hit.response.clone();
+}
+
+function saveCache(key: string, response: Response) {
+  if (response.status !== 200) return;
+  memo.set(key, { until: Date.now() + CACHE_TTL, response: response.clone() });
+}
+
+function parseSearchPayload(payload: unknown) {
+  const body = payload as { pages?: unknown };
+  if (!Array.isArray(body?.pages)) return null;
+  const titles = body.pages
+    .map(page => (page as { title?: unknown })?.title)
+    .filter((title): title is string => typeof title === "string" && title.length > 0 && title.length <= 180)
+    .slice(0, 5);
+  return [...new Set(titles)];
+}
+
+function parseSeriesPayload(payload: unknown, lang: string, canonical: string) {
+  const body = payload as { items?: unknown };
+  if (!Array.isArray(body?.items) || body.items.length > 456) return null;
+  const items = [] as {
+    timestamp: string;
+    views: number;
+  }[];
+  for (const raw of body.items) {
+    const item = raw as {
+      project?: unknown; article?: unknown; access?: unknown; agent?: unknown;
+      granularity?: unknown; timestamp?: unknown; views?: unknown;
+    };
+    if (item.project !== lang + ".wikipedia" || item.access !== "all-access" || item.agent !== "user" || item.granularity !== "daily") return null;
+    if (typeof item.timestamp !== "string" || !/^\d{8}00$/u.test(item.timestamp)) return null;
+    if (!Number.isSafeInteger(item.views) || Number(item.views) < 0) return null;
+    if (typeof item.article !== "string") return null;
+    const reported = item.article.replaceAll(" ", "_");
+    if (reported !== canonical && decodeURIComponent(reported) !== canonical) return null;
+    items.push({ timestamp: item.timestamp, views: Number(item.views) });
+  }
+  return items;
 }
 
 function seriesRequest(lang: string, params: URLSearchParams) {
@@ -73,18 +123,11 @@ async function articleSeries(request: NonNullable<ReturnType<typeof seriesReques
     if (response.status === 404) return reply({ error: "not_found" }, 404);
     return reply({ error: "unavailable" }, response.status === 429 ? 429 : 502);
   }
-  const payload = await response.json() as { items: {
-    project: string; article: string; access: string; agent: string; granularity: string;
-    timestamp: string; views: number;
-  }[] };
-  if (!Array.isArray(payload.items) || payload.items.length > 456) return reply({ error: "unavailable" }, 502);
+  const payload = await response.json();
+  const items = parseSeriesPayload(payload, lang, request.canonical);
+  if (!items) return reply({ error: "unavailable" }, 502);
   const data = new Map<number, number>();
-  for (const item of payload.items) {
-    if (item.project !== lang + ".wikipedia" || item.access !== "all-access" || item.agent !== "user"
-      || item.granularity !== "daily" || !/^\d{8}00$/u.test(item.timestamp)
-      || !Number.isSafeInteger(item.views) || item.views < 0) return reply({ error: "unavailable" }, 502);
-    const reported = item.article.replaceAll(" ", "_");
-    if (reported !== request.canonical && decodeURIComponent(reported) !== request.canonical) return reply({ error: "unavailable" }, 502);
+  for (const item of items) {
     const date = `${item.timestamp.slice(0, 4)}-${item.timestamp.slice(4, 6)}-${item.timestamp.slice(6, 8)}`;
     const day = Date.parse(date + "T00:00:00Z");
     if (!Number.isFinite(day) || stamp(day) !== date || day < request.firstDay || day > request.lastDay || data.has(day)) {
@@ -112,13 +155,22 @@ export default {
     if (!["id", "en"].includes(lang)) return reply({ error: "invalid_query" }, 400);
     const q = searchParams.get("q")?.trim().normalize("NFC") || "";
     const series = pathname === "/api/series" ? seriesRequest(lang, searchParams) : null;
+    const cacheKey = pathname === "/api/series"
+      ? `${pathname}|${lang}|${series?.canonical ?? ""}|${series?.anchor ?? ""}|${series?.start ?? ""}|${series?.end ?? ""}`
+      : `${pathname}|${lang}|${q.toLocaleLowerCase()}`;
+    const hit = fromCache(cacheKey);
+    if (hit) return hit;
     if (pathname === "/api/series" ? !series : (q.length < 2 || q.length > 100 || /[\p{Cc}\p{Cs}]/u.test(q))) {
       return reply({ error: "invalid_query" }, 400);
     }
     if (!env.EOA_USER_AGENT) return reply({ error: "live_disabled" }, 503);
     if (!takeBudget()) return reply({ error: "rate_limited" }, 429);
     try {
-      if (series) return await articleSeries(series, lang, env.EOA_USER_AGENT);
+      if (series) {
+        const result = await articleSeries(series, lang, env.EOA_USER_AGENT);
+        saveCache(cacheKey, result);
+        return result;
+      }
       const url = new URL("https://" + lang + ".wikipedia.org/w/rest.php/v1/search/title");
       url.search = new URLSearchParams({ q, limit: "5" }).toString();
       const response = await upstream(url, env.EOA_USER_AGENT);
@@ -127,15 +179,15 @@ export default {
           { error: "unavailable" },
           response.status === 429 ? 429 : 502,
         );
-      const body = (await response.json()) as { pages: { title: string }[] };
-      if (!Array.isArray(body.pages)) throw Error();
-      return reply({
+      const body = await response.json();
+      const pages = parseSearchPayload(body);
+      if (!pages) throw Error();
+      const result = reply({
         edition: lang,
-        pages: body.pages
-          .slice(0, 5)
-          .filter((p) => typeof p?.title === "string")
-          .map((p) => p.title),
+        pages,
       });
+      saveCache(cacheKey, result);
+      return result;
     } catch {
       return reply({ error: "unavailable" }, 502);
     }

@@ -14,6 +14,7 @@ const t = (en: string, id: string) => text(locale, en, id);
     <input type="range" min="-7" max="30" value="0" data-day />
   </label>
   <output data-day-value></output>
+  <p data-day-live class="visually-hidden" aria-live="polite"></p>
   <div class="actions">
     <button data-export="svg" type="button">{t("Save SVG", "Simpan SVG")}</button>
     <button data-export="png" type="button">{t("Save PNG", "Simpan PNG")}</button>

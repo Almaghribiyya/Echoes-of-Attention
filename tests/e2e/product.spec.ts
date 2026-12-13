@@ -80,6 +80,14 @@ test("preserve detail parameters and enforce a maximum of three comparisons", as
   await page.locator("[data-case='3']").selectOption("eclipse");
   await expect(page.locator("[data-chart-status]")).toContainText("Duplicate choices");
   await expect(page.locator("[data-legend] li")).toHaveCount(2);
+  await page.locator("[data-preset-name]").fill("Regression trio");
+  await page.locator("[data-save-preset]").click();
+  await expect(page.locator("[data-preset-status]")).toContainText("saved");
+  await page.goto("/journal/");
+  await expect(page.locator("[data-presets] li")).toHaveCount(1);
+  await page.locator("[data-presets] li a").click();
+  await expect(page).toHaveURL(/\/compare\/\?a=/);
+  await expect(page.locator("[data-case='1']")).toHaveValue("eclipse");
 });
 
 test("learn from four experiments and manage individual local results", async ({ page }) => {
@@ -138,19 +146,31 @@ test("recover from live failure and load Unicode search with bounded series", as
     }
     return route.fulfill({ json: { pages: query === "empty" ? [] : ["Éclipse totale"] } });
   });
-  await page.route("**/api/series?**", route => route.fulfill({ json: {
-    edition: "en", title: "Éclipse totale", anchor: "2024-04-08", retrieved: "2024-04-09T10:00:00Z",
-    source: "https://wikimedia.org/example",
-    daily: [{ date: "2024-04-08", day: 0, views: 0 }, { date: "2024-04-09", day: 1, views: null }],
-  } }));
+  await page.route("**/api/series?**", async route => {
+    const params = new URL(route.request().url()).searchParams;
+    const anchor = params.get("anchor") ?? "2024-04-08";
+    if (anchor === "2024-04-08") {
+      await new Promise(resolve => setTimeout(resolve, 750));
+      return route.fulfill({ json: {
+        edition: "en", title: "Éclipse totale", anchor, retrieved: "2024-04-09T10:00:00Z",
+        source: "https://wikimedia.org/example",
+        daily: [{ date: "2024-04-08", day: 0, views: 999 }, { date: "2024-04-09", day: 1, views: 999 }],
+      } }).catch(() => {});
+    }
+    return route.fulfill({ json: {
+      edition: "en", title: "Éclipse totale", anchor, retrieved: "2024-04-10T10:00:00Z",
+      source: "https://wikimedia.org/example",
+      daily: [{ date: "2024-04-09", day: 0, views: 0 }, { date: "2024-04-10", day: 1, views: null }],
+    } });
+  });
   await page.goto("/explore/");
   await page.locator("[data-live] > summary").click();
   const query = page.locator("[data-live-query]");
   const status = page.locator("[data-live-status]");
   await query.fill("quota");
-  await expect(status).toContainText("service is busy");
+  await expect(status).toContainText("live budget is busy");
   await query.fill("outage");
-  await expect(status).toContainText("static catalog is ready");
+  await expect(status).toContainText("Live Wikimedia access is disabled");
   await expect(page.locator("[data-catalog-card]:visible")).toHaveCount(32);
   await query.fill("empty");
   await expect(status).toContainText("No title matches");
@@ -161,10 +181,13 @@ test("recover from live failure and load Unicode search with bounded series", as
   await expect(page.getByText("Old result")).toHaveCount(0);
   await page.locator("[data-live-date]").fill("2024-04-08");
   await page.getByRole("button",{name:"Load daily visits"}).click();
+  await page.locator("[data-live-date]").fill("2024-04-09");
+  await page.getByRole("button",{name:"Load daily visits"}).click();
   await expect(page.locator("[data-live-plot] svg")).toBeVisible();
   await page.locator("[data-live-table] summary").click();
-  await expect(page.locator("[data-live-table] tbody tr").first()).toContainText("2024-04-08");
+  await expect(page.locator("[data-live-table] tbody tr").first()).toContainText("2024-04-09");
   await expect(page.locator("[data-live-table] tbody tr").last()).toContainText("—");
+  await expect(page.locator("[data-live-table] tbody")).not.toContainText("999");
 });
 
 test("check product pages in desktop/mobile layouts and automated accessibility", async ({ page }) => {

@@ -38,6 +38,7 @@ const version = rows[0].version;
     <a data-series-download href={rows[0].path} download>{t("Download series JSON", "Unduh JSON seri")}</a>
     <a href={version === "pilot-v1" ? "/data/daily.csv" : "/data/extension-v1/daily.csv"} download>CSV</a>
   </div>
+  <p data-journal-feedback role="status"></p>
   <p><a href={route(locale,"research")}>{t("Estimator, uncertainty, and limitations", "Estimator, ketidakpastian, dan keterbatasan")}</a></p>
 </section>
 <script>

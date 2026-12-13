@@ -22,6 +22,15 @@ const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(ev
     <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
     <label>{t("Units", "Satuan")}<select data-mode><option value="raw">{t("Views per day", "Kunjungan per hari")}</option><option value="excess">{t("Percent excess", "Persen lonjakan")}</option></select></label>
   </div>
+  <fieldset class="control-grid">
+    <legend>{t("Comparison presets", "Preset perbandingan")}</legend>
+    <label>{t("Preset name", "Nama preset")}
+      <input data-preset-name maxlength="64" placeholder={t("Example: Eclipses and launches", "Contoh: Gerhana dan peluncuran")} />
+    </label>
+    <button type="button" data-save-preset>{t("Save preset", "Simpan preset")}</button>
+    <p data-preset-status role="status"></p>
+  </fieldset>
+  <ul class="local-list" data-preset-list></ul>
   <ChartPanel {locale} />
   <ul data-sources class="method-list"></ul>
   <a data-share href="">{t("Link to this comparison", "Tautan perbandingan ini")}</a>

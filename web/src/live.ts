@@ -5,10 +5,31 @@ type LiveSeries = {
   daily: {date: string; day: number; views: number | null}[];
 };
 
-function explain(status: number) {
-  if (status === 429) return tr("The service is busy. Search again later or use the static catalog.", "Layanan sedang sibuk. Coba lagi nanti atau gunakan katalog statis.");
-  if (status === 404) return tr("This result is unavailable. Try another title or the static catalog.", "Hasil ini tidak tersedia. Coba judul lain atau katalog statis.");
-  return tr("Live data are unavailable. The static catalog is ready to use.", "Data langsung tidak tersedia. Katalog statis dapat digunakan.");
+type ApiError = "invalid_query" | "live_disabled" | "rate_limited" | "not_found" | "unavailable" | "method" | "not_found" | string;
+
+function explain(status: number, error: ApiError | null, kind: "search" | "series") {
+  if (error === "invalid_query") {
+    return kind === "search"
+      ? tr("Use 2-100 characters without control symbols.", "Gunakan 2-100 karakter tanpa simbol kontrol.")
+      : tr("Choose a valid title and UTC anchor date within the allowed range.", "Pilih judul dan tanggal jangkar UTC yang valid dalam rentang yang diizinkan.");
+  }
+  if (error === "live_disabled") return tr("Live Wikimedia access is disabled. Use the static catalog or configure a public contact User-Agent.", "Akses Wikimedia langsung sedang nonaktif. Gunakan katalog statis atau konfigurasi User-Agent kontak publik.");
+  if (error === "rate_limited" || status === 429) return tr("The live budget is busy. Wait a minute, then retry or keep using the static catalog.", "Kuota live sedang sibuk. Tunggu sekitar satu menit, lalu coba lagi atau gunakan katalog statis.");
+  if (error === "not_found" || status === 404) {
+    return kind === "search"
+      ? tr("No title matched this query. Try another spelling or switch edition.", "Tidak ada judul yang cocok. Coba ejaan lain atau ganti edisi.")
+      : tr("This title has no available daily record for the selected window.", "Judul ini tidak memiliki catatan harian yang tersedia pada rentang terpilih.");
+  }
+  return tr("Live data are unavailable right now. The static catalog remains available.", "Data langsung belum tersedia saat ini. Katalog statis tetap dapat digunakan.");
+}
+
+async function errorInfo(response: Response) {
+  try {
+    const body = await response.json() as { error?: unknown };
+    return typeof body?.error === "string" ? body.error as ApiError : null;
+  } catch {
+    return null;
+  }
 }
 
 export function initializeLive() {
@@ -63,7 +84,7 @@ export function initializeLive() {
       const response = await fetch("/api/search?" + params, { signal: controller.signal, credentials: "omit" });
       if (controller.signal.aborted) return;
       if (!response.ok) {
-        status.textContent = explain(response.status);
+        status.textContent = explain(response.status, await errorInfo(response), "search");
         return;
       }
       const {pages} = await response.json() as {pages: unknown[]};
@@ -86,7 +107,7 @@ export function initializeLive() {
         results.append(item);
       });
     } catch {
-      if (!controller.signal.aborted) status.textContent = explain(502);
+      if (!controller.signal.aborted) status.textContent = explain(502, null, "search");
     }
   }
 
@@ -125,7 +146,7 @@ export function initializeLive() {
     try {
       const response = await fetch("/api/series?" + query, { signal: controller.signal, credentials: "omit" });
       if (controller.signal.aborted) return;
-      if (!response.ok) { seriesStatus.textContent = explain(response.status); return; }
+      if (!response.ok) { seriesStatus.textContent = explain(response.status, await errorInfo(response), "series"); return; }
       const data = await response.json() as LiveSeries;
       if (controller.signal.aborted) return;
       if (!Array.isArray(data.daily) || !data.daily.some(record=>record.views!==null)) {
@@ -155,7 +176,7 @@ export function initializeLive() {
       }));
       table.hidden=false;
     } catch {
-      if (!controller.signal.aborted) seriesStatus.textContent = explain(502);
+      if (!controller.signal.aborted) seriesStatus.textContent = explain(502, null, "series");
     }
   };
 }

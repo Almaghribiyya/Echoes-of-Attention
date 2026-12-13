@@ -1,6 +1,6 @@
 import type { EventInfo, Metric, SeriesData, SeriesInfo } from "./catalog";
 import type { Curve, LineOptions } from "./charts";
-import { readJournal, storageAvailable, toggleMark } from "./journal";
+import { readJournal, removeComparePreset, saveComparePreset, storageAvailable, toggleMark } from "./journal";
 
 type Fits = {
   fits: { event: string; edition: string; primary: {
@@ -180,6 +180,7 @@ async function chartPanel(root: HTMLElement) {
   const previous = button(panel, "[data-prev]");
   const next = button(panel, "[data-next]");
   const exports = [...panel.querySelectorAll<HTMLButtonElement>("[data-export]")];
+  const live = panel.querySelector<HTMLElement>("[data-day-live]");
   let page = 0;
   let curves: Curve[] = [];
   let opts: LineOptions = { start: -7, end: 30, title: "", unit: "" };
@@ -194,6 +195,7 @@ async function chartPanel(root: HTMLElement) {
       String(day), ...curves.map(curve => `${curve.label} ${number(curve.values[day - opts.start])}`),
     ].join(" · ");
     setText(panel, "[data-day-value]", value);
+    if (live) live.textContent = value;
     slider.setAttribute("aria-valuetext", value);
   }
 
@@ -267,6 +269,7 @@ async function chartPanel(root: HTMLElement) {
         draw();
         if (details.open) table();
       } else setText(panel, "[data-day-value]", "");
+      if (!lines.length && live) live.textContent = "";
     },
   };
 }
@@ -291,6 +294,7 @@ export async function initializeDetail() {
   const range = field(root, "[data-window]");
   const mode = field(root, "[data-mode]");
   const save = button(root, "[data-bookmark]");
+  const feedback = root.querySelector<HTMLElement>("[data-journal-feedback]");
   const query = new URLSearchParams(location.search);
   for (const [control, key] of [[edition, "edition"], [range, "window"], [mode, "mode"]] as const) {
     selectIfAllowed(control, query.get(key));
@@ -306,8 +310,13 @@ export async function initializeDetail() {
   };
   save.onclick = () => {
     const row = current();
+    const key = row.event.id + "/" + row.lang;
+    const wasSaved = readJournal().marks.includes(key);
     toggleMark(row.event.id + "/" + row.lang);
     updateSave();
+    if (feedback) feedback.textContent = wasSaved
+      ? tr("Bookmark removed from the local journal.", "Penanda dihapus dari jurnal lokal.")
+      : tr("Bookmark saved to the local journal.", "Penanda disimpan ke jurnal lokal.");
     if (!storageAvailable()) save.title = tr("Changes last for this page.", "Perubahan berlaku selama halaman ini terbuka.");
   };
   async function update() {
@@ -376,11 +385,54 @@ export async function initializeCompare() {
   const range = field(root, "[data-window]");
   const mode = field(root, "[data-mode]");
   const cases = [...root.querySelectorAll<HTMLSelectElement>("[data-case]")];
+  const presetName = root.querySelector<HTMLInputElement>("[data-preset-name]");
+  const savePreset = root.querySelector<HTMLButtonElement>("[data-save-preset]");
+  const presetStatus = root.querySelector<HTMLElement>("[data-preset-status]");
+  const presetList = root.querySelector<HTMLElement>("[data-preset-list]");
   const query = new URLSearchParams(location.search);
   for (const [control, key] of [[edition, "edition"], [range, "window"], [mode, "mode"], ...cases.map((control, index) => [control, ["a", "b", "c"][index]] as const)] as const) {
     selectIfAllowed(control, query.get(key));
   }
   let request = 0;
+  function applyPreset(values: { cases: [string, string?, string?]; edition: "en" | "id"; window: "short" | "all"; mode: "raw" | "excess" }) {
+    [0, 1, 2].forEach(index => {
+      selectIfAllowed(cases[index], values.cases[index] ?? "");
+      if (!values.cases[index]) cases[index].value = "";
+    });
+    selectIfAllowed(edition, values.edition);
+    selectIfAllowed(range, values.window);
+    selectIfAllowed(mode, values.mode);
+    void update();
+  }
+  function renderPresets() {
+    if (!presetList) return;
+    const presets = readJournal().comparePresets;
+    if (!presets.length) {
+      presetList.replaceChildren();
+      return;
+    }
+    const items = presets.map(preset => {
+      const row = element("li");
+      const load = element("button", preset.name);
+      load.setAttribute("type", "button");
+      load.onclick = () => {
+        applyPreset(preset);
+        if (presetStatus) presetStatus.textContent = tr("Preset loaded.", "Preset diterapkan.");
+      };
+      const remove = element("button", tr("Remove", "Hapus"));
+      remove.setAttribute("type", "button");
+      remove.setAttribute("aria-label", tr("Remove ", "Hapus ") + preset.name);
+      remove.onclick = () => {
+        removeComparePreset(preset.id);
+        renderPresets();
+        if (presetStatus) presetStatus.textContent = tr("Preset removed.", "Preset dihapus.");
+      };
+      const label = element("span", `${preset.edition.toUpperCase()} · ${preset.window === "all" ? "-90…+365" : "-7…+30"} · ${preset.mode === "excess" ? tr("Percent", "Persen") : tr("Views", "Kunjungan")}`);
+      row.append(load, label, remove);
+      return row;
+    });
+    presetList.replaceChildren(...items);
+  }
   async function update() {
     const ticket = ++request;
     const chosen = cases.map(control => control.value);
@@ -424,7 +476,33 @@ export async function initializeCompare() {
       if (ticket === request) view.show([], opts, "Wikimedia Analytics", tr("Could not load the comparison. Change a selection to retry.", "Perbandingan gagal dimuat. Ubah pilihan untuk mencoba lagi."));
     }
   }
+  savePreset?.addEventListener("click", () => {
+    const selected = [...new Set(cases.map(control => control.value).filter(Boolean))] as string[];
+    if (!selected.length) {
+      if (presetStatus) presetStatus.textContent = tr("Choose at least one event before saving a preset.", "Pilih minimal satu peristiwa sebelum menyimpan preset.");
+      return;
+    }
+    const name = presetName?.value.trim()
+      || selected.map(id => records.find(row => row.event.id === id)?.event).filter(Boolean).slice(0, 2).map(event => shortLabel(event!)).join(" + ")
+      || tr("Comparison preset", "Preset perbandingan");
+    const saved = saveComparePreset({
+      name,
+      cases: [selected[0], selected[1], selected[2]],
+      edition: edition.value === "id" ? "id" : "en",
+      window: range.value === "all" ? "all" : "short",
+      mode: mode.value === "excess" ? "excess" : "raw",
+    });
+    if (!saved) {
+      if (presetStatus) presetStatus.textContent = tr("Preset could not be saved.", "Preset gagal disimpan.");
+      return;
+    }
+    if (presetName) presetName.value = "";
+    renderPresets();
+    if (presetStatus) presetStatus.textContent = tr("Preset saved in this browser.", "Preset tersimpan di peramban ini.");
+  });
   [edition, range, mode, ...cases].forEach(control => { control.onchange = () => void update(); });
   if (!isEdition(edition.value)) edition.value = "en";
+  window.addEventListener("storage", renderPresets);
+  renderPresets();
   await update();
 }

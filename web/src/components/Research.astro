@@ -26,6 +26,17 @@ const pilotEvents = events.length - analysis.events;
   <a href="/data/extension-analysis.json" download>{t("Machine-readable results", "Hasil format mesin")}</a>
 </div>
 <section class="article-section">
+  <h2>{t("Quick takeaways", "Ringkasan cepat")}</h2>
+  <ul class="method-list">
+    <li>{t("Measured records: ", "Catatan terukur: ")}{n(analysis.summary.status.observed)} / {n(analysis.series)}</li>
+    <li>{t("Observed median half-life: ", "Median waktu paruh terukur: ")}{n(analysis.summary.observed_median)} {t("days", "hari")}</li>
+    <li>{t("Echo candidates: ", "Kandidat lonjakan susulan: ")}{n(analysis.summary.echo_count)}</li>
+    <li>{t("Scope: exploratory extension sample. Confirmatory target remains 300 events.", "Cakupan: sampel ekstensi eksploratif. Target konfirmatori tetap 300 peristiwa.")}</li>
+  </ul>
+</section>
+<details class="article-section" open>
+  <summary><strong>{t("Technical analysis", "Analisis teknis")}</strong></summary>
+<section class="article-section">
   <h2>{t("How long did the excess last?", "Berapa lama lonjakan bertahan?")}</h2>
   <p>{t("Use the median on days −90 to −8 as baseline, find the earliest peak on −1 to +7, then confirm three daily counts at or below half the excess above baseline. The empirical duration starts at the local peak.", "Baseline memakai median hari −90 sampai −8. Temukan puncak pertama pada −1 sampai +7, lalu konfirmasikan tiga hari di bawah atau tepat pada ambang separuh lonjakan. Durasi empiris dimulai saat puncak lokal.")}</p>
   <p>{t("Missing days can prevent confirmation. An estimate is censored if observation ends before confirmation. The models use bounded fits and report modeled durations separately.", "Hari yang hilang dapat menghambat konfirmasi. Estimasi tersensor jika pengamatan berakhir sebelum konfirmasi. Model menggunakan fit berbatas dan melaporkan durasi model secara terpisah.")}</p>
@@ -69,6 +80,7 @@ const pilotEvents = events.length - analysis.events;
   <p>{t("The remaining-duration regression did not reach the minimum train and evaluation group counts. Page moves, related-topic articles, incomplete history and sampling limit interpretation.", "Regresi durasi tersisa belum mencapai jumlah minimum grup latih dan evaluasi. Perpindahan judul, artikel bertopik terkait, riwayat tidak lengkap, dan sampel membatasi interpretasi.")}</p>
   <p><a href="/research/STUDY-PROTOCOL.md">{t("Read the frozen analysis protocol", "Baca protokol analisis yang dibekukan")}</a></p>
 </section>
+</details>
 <script>
   import { initializeResearch } from "../research-views";
   initializeResearch();
