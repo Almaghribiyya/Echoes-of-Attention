@@ -1,0 +1,52 @@
+---
+import About from "../components/About.astro";
+import Compare from "../components/Compare.astro";
+import Dataset from "../components/Dataset.astro";
+import EventDetail from "../components/EventDetail.astro";
+import Experiments from "../components/Experiments.astro";
+import Explorer from "../components/Explorer.astro";
+import Journal from "../components/Journal.astro";
+import Research from "../components/Research.astro";
+import SiteFrame from "../components/SiteFrame.astro";
+import Story from "../components/Story.astro";
+import { eventName, events, text } from "../catalog";
+import type { EventInfo, Locale } from "../catalog";
+
+export function getStaticPaths() {
+  const pages = ["explore", "compare", "experiments", "research", "dataset", "journal", "about"];
+  const locales = ["en", "id"] as const;
+  return [
+    { params: { route: "id" }, props: { locale: "id", page: "" } },
+    ...locales.flatMap(locale => {
+      const prefix = locale === "id" ? "id/" : "";
+      return [
+        ...pages.map(page => ({ params: { route: prefix + page }, props: { locale, page } })),
+        ...events.map(event => ({
+          params: { route: prefix + "event/" + event.id },
+          props: { locale, page: "event/" + event.id, event },
+        })),
+      ];
+    }),
+  ];
+}
+const { locale, page, event } = Astro.props as { locale: Locale; page: string; event?: EventInfo };
+const t = (en: string, id: string) => text(locale,en,id);
+const titles: Record<string,string> = {
+  explore: t("Explore", "Jelajahi"), compare: t("Compare", "Bandingkan"),
+  experiments: t("Experiments", "Eksperimen"), research: t("Research", "Penelitian"),
+  dataset: "Dataset", journal: t("Journal", "Jurnal"), about: t("About", "Tentang"),
+};
+---
+
+{page === "" ? <Story {locale} /> :
+  <SiteFrame {locale} {page} title={event ? eventName(event,locale) : titles[page]}>
+    {event && <EventDetail {locale} {event} />}
+    {page === "explore" && <Explorer {locale} />}
+    {page === "compare" && <Compare {locale} />}
+    {page === "experiments" && <Experiments {locale} />}
+    {page === "research" && <Research {locale} />}
+    {page === "dataset" && <Dataset {locale} />}
+    {page === "journal" && <Journal {locale} />}
+    {page === "about" && <About {locale} />}
+  </SiteFrame>
+}
