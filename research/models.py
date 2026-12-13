@@ -4,6 +4,8 @@ import csv
 from pathlib import Path
 import json
 import numpy as np
+
+from .analysis import expand
 from scipy.optimize import least_squares
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -56,11 +58,13 @@ def forecast(train, baseline):
 
 
 def evaluate(
-    source=ROOT / "web/public/data/pilot.json", out=ROOT / "research/backtest.csv"
+    source=ROOT / "data/astronomy-v1/snapshot.json", out=ROOT / "research/work/astronomy-backtest.csv"
 ):
     rows = []
-    for r in json.loads(source.read_text(encoding="utf-8"))["series"]:
-        values = r["views"]
+    snapshot = json.loads(source.read_text(encoding="utf-8"))
+    for r in snapshot["series"]:
+        _, observed = expand(r, snapshot["cutoff"])
+        values = [observed.get(day) for day in range(-90, 366)]
         pre_event = [value for value in values[:83] if value is not None]
         if len(pre_event) < 67 or None in values[90:104]:
             continue
@@ -77,6 +81,7 @@ def evaluate(
                     round(np.sqrt(np.mean(diff**2)), 3),
                 ]
             )
+    out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["event", "edition", "model", "mae", "rmse"])

@@ -56,12 +56,9 @@ def test_invalid(items):
         )
 
 
-def test_pilot_roundtrip(tmp_path):
-    report = export(ROOT / "data/pilot-v1/snapshot.json", tmp_path)
-    assert len(report["series"]) == 12
-    assert sum(i["n"] for i in report["series"]) == 5472
-    assert sum(i["metric"]["status"] == "observed" for i in report["series"]) == 11
-    for name in ["pilot.json", "daily.csv", "metrics.csv"]:
-        assert (tmp_path / name).read_bytes() == (
-            ROOT / "web/public/data" / name
-        ).read_bytes()
+def test_astronomy_metric_roundtrip(tmp_path):
+    report = export(ROOT / "data/astronomy-v1/snapshot.json", tmp_path)
+    eclipse = next(row for row in report["series"] if row["event"]["id"] == "eclipse" and row["lang"] == "en")
+    assert len(eclipse["views"]) == 456
+    assert eclipse["metric"]["half_days"] == 1
+    assert len(report["series"]) == 10

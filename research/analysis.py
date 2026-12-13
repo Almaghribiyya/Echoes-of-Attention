@@ -84,9 +84,12 @@ def expand(row, cutoff):
 def export(source, out):
     raw = source.read_bytes()
     data = json.loads(raw)
-    meta = {k: data[k] for k in ["collected", "cutoff"]}
+    meta = {"cutoff": data["cutoff"]}
+    for key in ("collected", "sources"):
+        if key in data:
+            meta[key] = data[key]
     meta["sha256"] = hashlib.sha256(raw).hexdigest()
-    meta["version"] = source.parent.name
+    meta["version"] = data.get("version", source.parent.name)
     series = []
     out.mkdir(parents=True, exist_ok=True)
     header = [
@@ -123,7 +126,7 @@ def export(source, out):
             )
             series.append(item)
     meta["series"] = series
-    (out / "pilot.json").write_text(
+    (out / "observations.json").write_text(
         json.dumps(meta, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
         newline="\n",
@@ -139,7 +142,7 @@ def export(source, out):
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--input", type=Path, default=ROOT / "data/pilot-v1/snapshot.json")
-    p.add_argument("--out", type=Path, default=ROOT / "web/public/data")
+    p.add_argument("--input", type=Path, default=ROOT / "data/astronomy-v1/snapshot.json")
+    p.add_argument("--out", type=Path, default=ROOT / "research/work/astronomy-analysis")
     a = p.parse_args()
     print(export(a.input, a.out)["sha256"])

@@ -1,57 +1,38 @@
-from __future__ import annotations
-
-import hashlib
-import json
+﻿from hashlib import sha256
 from pathlib import Path
+import json
 
-ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = ROOT / "web" / "public" / "data"
-
-
-def _read_json(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+from research.astronomy import export, PUBLIC, SNAPSHOT
 
 
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def read_json(path):
+    return json.loads(path.read_bytes())
 
 
-def test_pilot_dataset_contract() -> None:
-    pilot = _read_json(PUBLIC / "pilot.json")
-    assert pilot["version"] == "pilot-v1"
-    assert isinstance(pilot["series"], list)
-    assert len(pilot["series"]) == 12
-    assert all(len(row["views"]) == 456 for row in pilot["series"])
+def test_astronomy_export_is_reproducible(tmp_path):
+    first, second = tmp_path / "first", tmp_path / "second"
+    manifest = export(SNAPSHOT, first)
+    assert manifest == export(SNAPSHOT, second) == read_json(PUBLIC / "manifest.json")
+    assert manifest["snapshot_sha256"] == sha256(SNAPSHOT.read_bytes()).hexdigest()
+    for name in (*manifest["files"], "manifest.json"):
+        assert (first / name).read_bytes() == (second / name).read_bytes() == (PUBLIC / name).read_bytes()
 
 
-def test_extension_index_contract() -> None:
-    index = _read_json(PUBLIC / "extension-v1" / "index.json")
-    manifest = _read_json(PUBLIC / "extension-v1" / "manifest.json")
-    assert index["schema"] == 2
-    assert index["version"] == "extension-v1"
-    assert isinstance(index["series"], list)
-    series_files = [name for name in manifest["files"] if name.startswith("series/") and name.endswith(".json")]
-    assert len(index["series"]) == len(series_files)
+def test_public_catalog_matches_selected_series():
+    index = read_json(PUBLIC / "index.json")
+    keys = {(row["event"]["id"], row["lang"]) for row in index["series"]}
+    ids = {"eclipse", "m87-image", "webb-first-images", "artemis-ii-launch", "apollo-50"}
+    assert keys == {(identifier, lang) for identifier in ids for lang in ("en", "id")}
+    assert len(keys) == len(index["series"]) == 10
+    assert not (PUBLIC.parent / "pilot.json").exists()
+    assert not (PUBLIC.parent / "extension-v1").exists()
     for row in index["series"]:
-        assert row["series_path"].startswith("series/")
-        assert (PUBLIC / "extension-v1" / row["series_path"]).exists()
-
-
-def test_extension_manifest_hashes_match_files() -> None:
-    manifest = _read_json(PUBLIC / "extension-v1" / "manifest.json")
-    files = manifest["files"]
-    assert isinstance(files, dict) and files
-    for relative, digest in files.items():
-        target = PUBLIC / "extension-v1" / relative
-        assert target.exists(), f"Missing manifest file: {relative}"
-        assert _sha256(target) == digest, f"Digest mismatch for: {relative}"
-
-
-def test_pilot_analysis_schema_minimum() -> None:
-    analysis = _read_json(ROOT / "research/artifacts/pilot-analysis.json")
-    assert analysis["version"] == "pilot-v1"
-    assert analysis["events"] == 6
-    assert analysis["series"] == 12
-    assert "summary" in analysis and "fits" in analysis and "forecasts" in analysis
-    assert isinstance(analysis["fits"], list) and analysis["fits"]
-    assert isinstance(analysis["forecasts"], list) and analysis["forecasts"]
+        assert row["event"]["category"] in {"sky-events", "observations", "missions"}
+        name = f"series/{row['event']['id']}-{row['lang']}.json"
+        assert row["series_path"] == name
+        series = read_json(PUBLIC / name)
+        views = series.pop("views")
+        assert series == row
+        assert len(views) == 456
+        assert sum(value is not None for value in views) == row["n"]
+        assert all(value is None or type(value) is int and value >= 0 for value in views)

@@ -195,7 +195,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--cutoff", type=date.fromisoformat, required=True)
-    parser.add_argument("--events", type=Path, default=ROOT / "data/events.csv")
+    parser.add_argument("--events", type=Path, required=True)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     collect(args.directory, args.cutoff, args.events, args.resume)

@@ -278,8 +278,8 @@ def frozen_rows(frame, log):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--frame", type=Path, default=ROOT / "data/candidates.csv")
-    parser.add_argument("--log", type=Path, default=ROOT / "data/curation-log.csv")
+    parser.add_argument("--frame", type=Path, required=True)
+    parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--cutoff", type=date.fromisoformat, required=True)
     parser.add_argument("--audit", action="store_true")
     parser.add_argument("--only", action="append", default=[], help="Review just these IDs and retain the other records.")

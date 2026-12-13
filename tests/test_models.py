@@ -1,5 +1,4 @@
 from research.models import forecast, evaluate
-from research.analysis import ROOT
 import numpy as np
 import pytest
 
@@ -22,5 +21,5 @@ def test_no_future():
 
 def test_baselines(tmp_path):
     rows = evaluate(out=tmp_path / "results.csv")
-    assert sum(r[2] == "persistence" for r in rows) == 12
+    assert sum(r[2] == "persistence" for r in rows) == 10
     assert all(r[3] >= 0 and r[4] >= 0 for r in rows)

@@ -137,7 +137,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("snapshot", type=Path)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--previous", type=Path, default=ROOT / "web/public/data/pilot.json")
+    parser.add_argument("--previous", type=Path)
     args = parser.parse_args()
     result = export_version(args.snapshot, args.directory, args.previous)
     print(result["version"], result["sha256"], result["counts"], result["failures"])
