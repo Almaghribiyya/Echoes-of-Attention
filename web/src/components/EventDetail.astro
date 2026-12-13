@@ -15,6 +15,7 @@ const first = rows.find(row => row.lang === locale && row.n) ?? rows.find(row =>
 <p>{event.anchor_kind === "anniversary" ? t("Anniversary date", "Tanggal peringatan") : t("Event date", "Tanggal peristiwa")} <time datetime={event.date}>{event.date}</time> UTC · <a href={event.source}>{t("Date evidence", "Bukti tanggal")}</a> · <a href={`https://www.wikidata.org/wiki/${event.qid}`}>Wikidata</a></p>
 <section data-detail data-series={JSON.stringify(rows)}>
   <p class="attention-answer" data-attention role="status">{describeAttention(first, locale)}</p>
+  <p data-peak-date hidden></p>
   <p>{t("This estimate describes Wikipedia reading activity.", "Angka ini menggambarkan aktivitas membaca artikel Wikipedia.")}</p>
   {(event.link_type === "proxy" || event.anchor_kind === "anniversary") && <p>{t("This article covers a wider topic, so other events can affect its views.", "Artikel ini mencakup topik yang lebih luas sehingga peristiwa lain dapat memengaruhi kunjungannya.")}</p>}
   <a data-compare-link href={route(locale, "compare") + "?" + new URLSearchParams({ a: event.id, edition: first?.lang ?? locale })}>{t("Compare this event", "Bandingkan peristiwa ini")}</a>
@@ -24,7 +25,7 @@ const first = rows.find(row => row.lang === locale && row.n) ?? rows.find(row =>
   </div>
   <p data-series-source class="plain-link"></p>
   <ChartPanel {locale} />
-  <button type="button" data-retry>{t("Reload chart", "Muat ulang grafik")}</button>
+  <button type="button" data-retry hidden>{t("Reload chart", "Muat ulang grafik")}</button>
 </section>
 <script>
   import { initializeDetail } from "../views";

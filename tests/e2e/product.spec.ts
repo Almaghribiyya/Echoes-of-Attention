@@ -22,6 +22,8 @@ test("find an event from the bilingual home", async ({ page }) => {
 test("report observed editions and preserve the edition on language change", async ({ page }) => {
   await page.goto("/event/eclipse/?edition=en");
   await expect(page.locator("[data-attention]")).toHaveText(/1 day after its peak/);
+  await expect(page.locator("[data-peak-date]")).toContainText(/\d{4}-\d{2}-\d{2} UTC/);
+  await expect(page.locator("[data-series-source]")).toContainText("2026-12-11");
   await expect(page.locator("[data-plot] svg")).toBeVisible();
   await page.locator("[data-rows] summary").click();
   await expect(page.locator("[data-rows] tbody tr").first()).toBeVisible();
@@ -54,6 +56,7 @@ test("retain the answer when chart data fails and retry", async ({ page }) => {
   await page.unroute("**/data/astronomy-v1/series/eclipse-en.json");
   await page.locator("[data-retry]").click();
   await expect(page.locator("[data-plot] svg")).toBeVisible();
+  await expect(page.locator("[data-retry]")).toBeHidden();
 });
 
 test("keep small-screen navigation reachable with keyboard", async ({ page }) => {

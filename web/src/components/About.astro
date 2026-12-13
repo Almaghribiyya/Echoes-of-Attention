@@ -1,13 +1,16 @@
 ﻿---
-import { text } from "../catalog";
+import { events, route, seriesIndex, text } from "../catalog";
 import type { Locale } from "../catalog";
 const { locale } = Astro.props as { locale: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
+const cutoff = seriesIndex.map(row => row.cutoff).sort().at(-1);
 ---
 <h1>{t("About Echoes of Attention", "Tentang Echoes of Attention")}</h1>
 <p class="page-lead">{t("A data science portfolio project by Muhammad Rezka Al Maghribi about how attention to astronomical events changes over time.", "Proyek portofolio data science oleh Muhammad Rezka Al Maghribi tentang perubahan perhatian pada peristiwa astronomi dari waktu ke waktu.")}</p>
 <p>{t("The catalog covers dated sky events, observations, and scientific missions with traceable Wikipedia series.", "Katalog mencakup fenomena langit, observasi, dan misi ilmiah bertanggal dengan seri Wikipedia yang dapat ditelusuri.")}</p>
+<p>{t(`${events.length} events in the catalog. Latest data cutoff`, `${events.length} peristiwa dalam katalog. Batas tanggal data terbaru`)} <time datetime={cutoff}>{cutoff}</time> UTC.</p>
 <h2>{t("How to read the results", "Cara membaca hasil")}</h2>
 <p>{t("We compare the peak with the usual daily views before the event. The duration ends at the first of three days in a row when the extra views are at most half the peak increase. Wikipedia visits describe reading activity and cannot tell us what people remember.", "Kami membandingkan puncak dengan tingkat kunjungan harian biasa sebelum peristiwa. Durasi berakhir pada awal tiga hari berturut-turut saat tambahan kunjungan paling banyak separuh dari lonjakan puncak. Kunjungan Wikipedia menggambarkan aktivitas membaca, sedangkan ingatan pribadi tidak diukur.")}</p>
+<p><a href={route(locale, "event/eclipse")}>{t("See how the April 2024 eclipse is measured", "Lihat cara membaca hasil gerhana April 2024")}</a></p>
 <p><a href="https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/">Wikimedia Analytics</a> · <a href="https://almaghribiyya-portfolio.vercel.app/">{t("Author portfolio", "Portofolio pembuat")}</a></p>
 <p><a href="/licenses/Newsreader.txt">Newsreader</a> · <a href="/licenses/SourceSans3.txt">Source Sans 3</a> · <a href="/licenses/Visualization.txt">D3</a></p>

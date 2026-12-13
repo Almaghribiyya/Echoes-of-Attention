@@ -281,10 +281,18 @@ export async function initializeDetail() {
   }
   let request = 0;
   const current = () => records.find(row => row.lang === edition.value)!;
+  const retry = button(root, "[data-retry]");
+  const peakDate = part(root, "[data-peak-date]");
   async function update() {
     const ticket = ++request;
     const row = current();
     const m = row.metric;
+    if (document.activeElement === retry) edition.focus();
+    retry.hidden = true;
+    peakDate.textContent = m.peak_day === null ? "" :
+      tr("Peak date in the event window", "Tanggal puncak dalam jendela peristiwa")
+      + " · " + dayDate(row.event.date, m.peak_day) + " UTC";
+    peakDate.hidden = m.peak_day === null;
     const [start, end] = season(range.value);
     const opts = { start, end, title: row.title ?? shortLabel(row.event), unit: tr("Views per day", "Kunjungan per hari"), threshold: m.threshold, eventMarker: tr("Event date", "Tanggal peristiwa"), peakMarker: m.peak_day === null || m.peak === null ? undefined : { day: m.peak_day, value: m.peak, label: tr("Peak views", "Puncak kunjungan") } };
     const source = part(root!, "[data-series-source]");
@@ -309,11 +317,14 @@ export async function initializeDetail() {
       const lines = [{ label: tr("Observed", "Teramati"), values: series.views.slice(start + 90, end + 91) }];
       view.show(lines, opts, `Wikimedia Analytics · ${row.version} · ${row.event.date}`, status, row.event.date);
     } catch {
-      if (ticket === request) view.show([], opts, row.version, tr("Could not load data. Try again.", "Data gagal dimuat. Coba lagi."));
+      if (ticket === request) {
+        view.show([], opts, row.version, tr("Could not load data. Try again.", "Data gagal dimuat. Coba lagi."));
+        retry.hidden = false;
+      }
     }
   }
   [edition, range].forEach(control => { control.onchange = () => void update(); });
-  button(root, "[data-retry]").onclick = () => void update();
+  retry.onclick = () => void update();
   await update();
 }
 
