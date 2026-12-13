@@ -1,0 +1,72 @@
+---
+import { route, text } from "../catalog";
+import type { Locale } from "../catalog";
+
+interface Props {
+  locale: Locale;
+  page: string;
+  story?: boolean;
+}
+
+const { locale, page, story = false } = Astro.props;
+const t = (en: string, id: string) => text(locale, en, id);
+const alt = locale === "en" ? "id" : "en";
+const links = [
+  ["", "Story", "Cerita"],
+  ["explore", "Explore", "Jelajahi"],
+  ["compare", "Compare", "Bandingkan"],
+  ["experiments", "Experiments", "Eksperimen"],
+];
+const more = [
+  ["research", "Research", "Penelitian"],
+  ["dataset", "Dataset", "Dataset"],
+  ["journal", "Journal", "Jurnal"],
+  ["about", "About", "Tentang"],
+];
+---
+
+<a class="skip-link" href="#main">{t("Skip to content", "Lewati ke isi")}</a>
+<header class="product-header">
+  <div class="wrap bar">
+    <a class="logo" href={route(locale)} data-path="">
+      <img src="/mark.svg" width="34" height="34" alt="" />
+      Echoes of Attention
+    </a>
+    <nav class="header-links" aria-label={t("Main navigation", "Navigasi utama")}>
+      {links.map(([segment, en, id]) => (
+        <a class="desktop-primary" data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>
+      ))}
+      <details class="site-menu">
+        <summary><span data-copy="en">More</span><span data-copy="id">Menu</span></summary>
+        <div>
+          {more.map(([segment, en, id]) => <a data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>)}
+        </div>
+      </details>
+      <div class="switches">
+        {story
+          ? <button id="lang" type="button" aria-label={t("Bahasa Indonesia", "English")}>{alt.toUpperCase()}</button>
+          : <a id="lang-route" data-alternate href={route(alt, page)} hreflang={alt} aria-label={t("Bahasa Indonesia", "English")}>{alt.toUpperCase()}</a>}
+        <button id="theme" type="button" aria-label={t("Dark mode", "Mode gelap")} aria-pressed="false">◐</button>
+      </div>
+    </nav>
+  </div>
+</header>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>(".site-menu");
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !menu?.open) return;
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  });
+  const alternate = document.querySelector<HTMLAnchorElement>("[data-alternate]");
+  if (alternate) {
+    const updateLink = () => {
+      const url = new URL(alternate.href);
+      url.search = window.location.search;
+      url.hash = window.location.hash;
+      alternate.href = url.href;
+    };
+    updateLink();
+    alternate.addEventListener("click", updateLink);
+  }
+</script>

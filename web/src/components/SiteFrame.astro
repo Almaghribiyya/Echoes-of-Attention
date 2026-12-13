@@ -1,0 +1,49 @@
+---
+import SiteHeader from "./SiteHeader.astro";
+import { route, text } from "../catalog";
+import type { Locale } from "../catalog";
+import "../styles/site.css";
+import "../styles/product.css";
+
+interface Props {
+  locale: Locale;
+  page: string;
+  title: string;
+}
+const { locale, page, title } = Astro.props;
+const t = (en: string, id: string) => text(locale, en, id);
+const mobile = [
+  ["", t("Story", "Cerita")], ["explore", t("Explore", "Jelajahi")],
+  ["compare", t("Compare", "Bandingkan")], ["journal", t("Journal", "Jurnal")],
+];
+const explorer = page === "explore" || page === "compare" || page.startsWith("event/");
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={t("Explore Wikipedia attention around real events.", "Jelajahi perhatian pada artikel Wikipedia di sekitar peristiwa nyata.")} />
+    <link rel="icon" href="/mark.svg" />
+    <title>{title} · Echoes of Attention</title>
+  </head>
+  <body data-page={page}>
+    <SiteHeader locale={locale} page={page} />
+    <main id="main" class="wrap product-main">
+      <slot />
+    </main>
+    <footer class="wrap">
+      <a href={route(locale, "about")}>Echoes of Attention</a> · <a href="https://almaghribiyya-portfolio.vercel.app/">Muhammad Rezka Al Maghribi</a>
+    </footer>
+    {explorer && <nav class="mobile-nav" aria-label={t("Explore navigation", "Navigasi eksplorasi")}>
+      {mobile.map(([segment, label]) => <a href={route(locale, segment)} aria-current={segment === page ? "page" : undefined}>{label}</a>)}
+    </nav>}
+    <script>
+      const toggle = document.getElementById("theme");
+      toggle?.addEventListener("click", () =>
+        toggle.setAttribute("aria-pressed", String(document.documentElement.classList.toggle("dark"))),
+      );
+    </script>
+  </body>
+</html>

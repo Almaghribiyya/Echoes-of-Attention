@@ -1,0 +1,38 @@
+---
+import pilot from "../../public/data/pilot.json";
+import extension from "../../public/data/extension-v1/manifest.json";
+import { text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+const n = (value: number) => value.toLocaleString(locale === "id" ? "id-ID" : "en-US");
+const pilotCount = new Set(pilot.series.map(row => row.event.id)).size;
+const downloads = [
+  { version: pilot.version, cutoff: pilot.cutoff, digest: pilot.sha256, events: pilotCount,
+    observations: pilot.series.reduce((total,row) => total + row.n,0),
+    urls: [["CSV","/data/daily.csv"],["JSON","/data/pilot.json"],[t("Dictionary","Kamus"),"/data/dictionary.md"]] },
+  { version: extension.version, cutoff: extension.cutoff, digest: extension.sha256,
+    events: extension.counts.event, observations: extension.counts.observed,
+    urls: [["CSV","/data/extension-v1/daily.csv"],["JSON","/data/extension-v1/dataset.json"],
+      [t("Dictionary","Kamus"),"/data/extension-fields.md"],["Manifest","/data/extension-v1/manifest.json"],
+      [t("Index","Indeks"),"/data/extension-v1/index.json"],[t("Version differences","Perbedaan versi"),"/data/extension-v1/diff.json"]] },
+];
+---
+
+<h1>{t("Dataset", "Dataset")}</h1>
+<p class="page-lead">{t("These frozen extracts count daily user-classified visits to canonical article titles in English and Indonesian Wikipedia.", "Ekstrak tetap ini menghitung kunjungan harian kategori pengguna ke judul artikel kanonis di Wikipedia Inggris dan Indonesia.")}</p>
+<div class="event-grid">
+  {downloads.map(row => <section class="event-card">
+    <h2>{row.version}</h2>
+    <p>{n(row.events)} {t("events", "peristiwa")} · {n(row.observations)} {t("observed article-days", "artikel-hari teramati")}</p>
+    <p>{t("Cutoff", "Cutoff")} <time datetime={row.cutoff}>{row.cutoff}</time> UTC</p>
+    <p><strong>SHA-256</strong> <code class="plain-link">{row.digest}</code></p>
+    <ul class="method-list">{row.urls.map(([name,url]) => <li><a href={url} download>{name}</a></li>)}</ul>
+  </section>)}
+</div>
+<p>{n(extension.counts.missing)} {t("extension dates lack a value and", "tanggal ekstensi tidak memiliki nilai dan")} {n(extension.counts.future)} {t("fall after the cutoff.", "berada sesudah cutoff.")}</p>
+<section>
+  <h2>{t("Source and reuse", "Sumber dan penggunaan ulang")}</h2>
+  <p>{t("Wikimedia Analytics supplies counts and Wikidata supplies article identifiers. See their terms for reuse. The project-wide distribution license is pending owner selection.", "Wikimedia Analytics menyediakan jumlah kunjungan dan Wikidata menyediakan identitas artikel. Periksa ketentuan penggunaan ulang masing-masing. Lisensi distribusi proyek menunggu keputusan pemilik.")}</p>
+  <ul><li><a href="https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/">Wikimedia Analytics</a></li><li><a href="https://www.wikidata.org/wiki/Wikidata:Data_access">Wikidata</a></li></ul>
+</section>
