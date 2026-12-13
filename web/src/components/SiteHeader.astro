@@ -39,6 +39,7 @@ const more = [
       <details class="site-menu">
         <summary><span data-copy="en">More</span><span data-copy="id">Menu</span></summary>
         <div>
+          {links.map(([segment, en, id]) => <a class="mobile-primary" data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>)}
           {more.map(([segment, en, id]) => <a data-path={segment} href={route(locale, segment)} aria-current={page === segment ? "page" : undefined}><span data-copy="en">{en}</span><span data-copy="id">{id}</span></a>)}
         </div>
       </details>
@@ -53,6 +54,9 @@ const more = [
 </header>
 <script>
   const menu = document.querySelector<HTMLDetailsElement>(".site-menu");
+  document.addEventListener("click", (event) => {
+    if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false;
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !menu?.open) return;
     menu.open = false;
