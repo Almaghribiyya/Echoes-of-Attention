@@ -1,0 +1,38 @@
+{
+  "name": "echoes-of-attention",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run tests/unit",
+    "test:e2e": "playwright test",
+    "local:worker": "wrangler dev",
+    "dry-run": "wrangler deploy --dry-run --outdir .wrangler/dry-out"
+  },
+  "dependencies": {
+    "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource-variable/source-sans-3": "5.3.2",
+    "astro": "^6.4.8",
+    "d3": "7.9.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.5",
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "@types/d3": "7.4.3",
+    "@types/node": "24.19.5",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.173.1"
+  },
+  "overrides": {
+    "@astrojs/language-server": "2.16.3"
+  }
+}
