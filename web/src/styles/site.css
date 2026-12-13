@@ -19,7 +19,6 @@
   --paper: #f4f0e6;
   --forest: #15263a;
   --gold: #d4ae70;
-  --ivory: #f4f0e6;
   --ink: var(--forest);
   --accent: color-mix(in srgb, var(--gold) 40%, var(--ink));
   --green: var(--forest);
@@ -27,14 +26,6 @@
   --card: color-mix(in srgb, var(--paper) 78%, white);
   --muted: color-mix(in srgb, var(--ink) 77%, var(--paper));
   color-scheme: light;
-}
-:root.dark {
-  --paper: color-mix(in srgb, var(--forest) 64%, black);
-  --ink: var(--ivory);
-  --accent: var(--gold);
-  --green: var(--ivory);
-  --card: color-mix(in srgb, var(--paper) 91%, var(--ivory));
-  color-scheme: dark;
 }
 body {
   margin: 0;

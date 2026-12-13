@@ -24,9 +24,10 @@ test("report observed editions and preserve the edition on language change", asy
   await expect(page.locator("[data-attention]")).toHaveText(/1 day after its peak/);
   await expect(page.locator("[data-peak-date]")).toContainText(/\d{4}-\d{2}-\d{2} UTC/);
   await expect(page.locator("[data-series-source]")).toContainText("2026-12-11");
+  await expect(page.locator("[data-milestones] li")).toHaveCount(3);
+  await expect(page.locator("[data-plot] svg")).toHaveCount(0);
+  await page.locator("[data-chart-disclosure] summary").click();
   await expect(page.locator("[data-plot] svg")).toBeVisible();
-  await page.locator("[data-rows] summary").click();
-  await expect(page.locator("[data-rows] tbody tr").first()).toBeVisible();
   await page.goto("/event/artemis-ii-launch/?edition=id");
   await expect(page.locator("[data-attention]")).toHaveText("The spike in views halved 6 days after its peak.");
   await page.locator("[data-alternate]").click();
@@ -45,12 +46,14 @@ test("compare distinct events on one edition", async ({ page }) => {
   await expect(page.locator("[data-sources] li")).toHaveCount(2);
   await page.locator('[data-case="3"]').selectOption("webb-first-images");
   await expect(page.locator("[data-sources] li")).toHaveCount(3);
+  await page.locator("[data-chart-disclosure] summary").click();
   await expect(page.locator("[data-plot] svg")).toBeVisible();
 });
 
 test("retain the answer when chart data fails and retry", async ({ page }) => {
   await page.route("**/data/astronomy-v1/series/eclipse-en.json", route => route.abort());
   await page.goto("/event/eclipse/?edition=en");
+  await page.locator("[data-chart-disclosure] summary").click();
   await expect(page.locator("[data-chart-status]")).toContainText("Could not load data");
   await expect(page.locator("[data-attention]")).toContainText("1 day");
   await page.unroute("**/data/astronomy-v1/series/eclipse-en.json");
@@ -59,17 +62,21 @@ test("retain the answer when chart data fails and retry", async ({ page }) => {
   await expect(page.locator("[data-retry]")).toBeHidden();
 });
 
-test("keep small-screen navigation reachable with keyboard", async ({ page }) => {
+test("expose direct navigation in a single light theme on small screens", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/id/");
-  const menu = page.locator(".site-menu summary");
-  await menu.focus();
+  const nav = page.getByRole("navigation", { name: "Navigasi utama" });
+  const explore = nav.getByRole("link", { name: "Jelajahi" });
+  await expect(nav.getByRole("link")).toHaveCount(4);
+  await expect(nav.locator("details, button")).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Bandingkan" })).toBeVisible();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await explore.focus();
+  await expect(explore).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.locator(".site-menu").getByRole("link", { name: "Jelajahi" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeFocused();
-  await page.locator("#theme").click();
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page).toHaveURL(/\/id\/explore\//);
+  await expect(explore).toHaveAttribute("aria-current", "page");
 });
 
 test("keep retired and unrelated subjects out of the public catalog", async ({ page }) => {
@@ -81,4 +88,17 @@ test("keep retired and unrelated subjects out of the public catalog", async ({ p
   await expect(page.locator("[data-retired-selection]")).toBeVisible();
   await expect(page.locator("[data-sources] li")).toHaveCount(1);
   await expect(page.locator("[data-sources]")).toContainText("1 day");
+});
+
+
+test("story answers are available before opening the chart", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", request => { if (request.url().includes("/series/") || request.url().includes("charts.")) requests.push(request.url()); });
+  await page.goto("/event/eclipse/?edition=en");
+  await expect(page.locator("[data-attention]")).toContainText("1 day");
+  await expect(page.locator("[data-milestones]")).toContainText("2024-04-09");
+  expect(requests).toHaveLength(0);
+  await page.locator("[data-chart-disclosure] summary").click();
+  await expect(page.locator("[data-plot] svg")).toBeVisible();
+  expect(requests.some(url => url.includes("/series/"))).toBeTruthy();
 });

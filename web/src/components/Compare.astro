@@ -8,6 +8,7 @@ const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(ev
 ---
 
 <h1>{t("Compare events", "Bandingkan peristiwa")}</h1>
+<p class="page-lead">{t("How did visits to these articles change after each event?", "Bagaimana kunjungan ke artikel ini berubah setelah tiap peristiwa?")}</p>
 <section data-compare data-series={JSON.stringify(seriesIndex)}>
   <fieldset class="control-grid">
     <legend>{t("One to three events", "Satu hingga tiga peristiwa")}</legend>
@@ -22,7 +23,8 @@ const options = [...events].sort((a, b) => eventName(a, locale).localeCompare(ev
   </div>
   <p data-retired-selection role="status" hidden>{t("An event in this link is outside the current catalog.", "Ada peristiwa pada tautan ini yang tidak termasuk katalog aktif.")}</p>
   <ul data-sources class="method-list attention-answer"></ul>
-  <ChartPanel {locale} />
+  <p data-comparison></p>
+  <details data-chart-disclosure><summary>{t("View the journey in visits", "Lihat perjalanan kunjungan")}</summary><ChartPanel {locale} /><button type="button" data-retry hidden>{t("Reload chart", "Muat ulang grafik")}</button></details>
   <a data-share href="">{t("Link to this comparison", "Tautan perbandingan ini")}</a>
 </section>
 <script>

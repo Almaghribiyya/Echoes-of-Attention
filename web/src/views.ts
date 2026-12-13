@@ -1,4 +1,4 @@
-import { describeAttention } from "./attention";
+﻿import { attentionMilestones, describeAttention, hasValidConfirmation } from "./attention";
 import type { EventInfo, SeriesData, SeriesInfo } from "./catalog";
 import type { Curve, LineOptions } from "./charts";
 const payloads = new Map<string, Promise<unknown>>();
@@ -159,106 +159,42 @@ export async function initializeExplorer() {
 }
 
 async function chartPanel(root: HTMLElement) {
-  const { lineChart, exportChart } = await import("./charts");
+  const { lineChart } = await import("./charts");
   const panel = part(root, "[data-chart-panel]");
   const plot = part(panel, "[data-plot]");
   const slider = panel.querySelector<HTMLInputElement>("[data-day]")!;
-  const body = part(panel, "tbody");
-  const head = part(panel, "thead");
   const key = part(panel, "[data-legend]");
-  const previous = button(panel, "[data-prev]");
-  const next = button(panel, "[data-next]");
-  const exports = [...panel.querySelectorAll<HTMLButtonElement>("[data-export]")];
   const live = panel.querySelector<HTMLElement>("[data-day-live]");
-  let page = 0;
   let curves: Curve[] = [];
   let opts: LineOptions = { start: -7, end: 30, title: "", unit: "" };
-  let provenance = "";
   let calendar: string | undefined;
   let changeCursor = (_day: number) => {};
-
   function move(day: number) {
     slider.value = String(day);
-    const value = [
-      calendar ? dayDate(calendar, day) : tr("Day", "Hari"),
-      String(day), ...curves.map(curve => `${curve.label} ${number(curve.values[day - opts.start])}`),
-    ].join(" · ");
+    const value = [calendar ? dayDate(calendar, day) : tr("Day", "Hari"), String(day), ...curves.map(curve => `${curve.label} ${number(curve.values[day - opts.start])} ${opts.unit}`)].join(" ? ");
     setText(panel, "[data-day-value]", value);
     if (live) live.textContent = value;
     slider.setAttribute("aria-valuetext", value);
   }
-
   function draw() {
-    if (!curves.length) return;
+    if (!curves.length || !(panel.closest("details") as HTMLDetailsElement)?.open) return;
     ({ track: changeCursor } = lineChart(plot, curves, { ...opts, cursor: +slider.value, onDay: move }));
   }
-
-  function table() {
-    const perPage = 40;
-    const start = opts.start + page * perPage;
-    const end = Math.min(start + perPage - 1, opts.end);
-    const nodes = [];
-    for (let day = start; day <= end; day++) {
-      const row = element("tr");
-      if (calendar) row.append(element("td", dayDate(calendar, day)));
-      row.append(element("td", String(day)));
-      curves.forEach(curve => row.append(element("td", number(curve.values[day - opts.start]))));
-      nodes.push(row);
-    }
-    body.replaceChildren(...nodes);
-    previous.disabled = page === 0;
-    next.disabled = end >= opts.end;
-    setText(panel, "[data-page-description]", `${tr("Days", "Hari")} ${start}…${end}`);
-  }
-
-  const details = part(panel, "[data-rows]") as HTMLDetailsElement;
-  details.ontoggle = () => { if (details.open && curves.length) table(); };
-  previous.onclick = () => { page--; table(); };
-  next.onclick = () => { page++; table(); };
   slider.oninput = () => { changeCursor(+slider.value); move(+slider.value); };
-  exports.forEach(control => {
-    control.disabled = true;
-    control.onclick = async () => {
-      const svg = plot.querySelector("svg");
-      if (!svg) return;
-      try {
-        await exportChart(svg, control.dataset.export ?? "svg", opts.title, provenance, opts.unit);
-      } catch {
-        setText(panel, "[data-chart-status]", tr("Unable to export the chart. The data table remains available.", "Grafik gagal diekspor. Tabel data tetap tersedia."));
-      }
-    };
-  });
   new ResizeObserver(draw).observe(plot);
   return {
-    show(lines: Curve[], options: LineOptions, source: string, message: string, date?: string) {
+    show(lines: Curve[], options: LineOptions, _source: string, message: string, date?: string) {
       curves = lines;
       opts = options;
-      provenance = source;
       calendar = date;
-      page = 0;
       plot.replaceChildren();
-      body.replaceChildren();
       key.replaceChildren(...curves.map(curve => element("li", curve.label)));
-      const headings = [...(date ? [tr("Date (UTC)", "Tanggal (UTC)")] : []), tr("Relative day", "Hari relatif"), ...curves.map(curve => curve.label)];
-      const row = element("tr");
-      headings.forEach(label => {
-        const th = element("th", label);
-        th.scope = "col";
-        row.append(th);
-      });
-      head.replaceChildren(row);
       slider.min = String(opts.start);
       slider.max = String(opts.end);
-      slider.disabled = lines.length === 0;
-      exports.forEach(control => { control.disabled = !lines.length; });
-      details.hidden = !lines.length;
+      slider.disabled = !lines.length;
       setText(panel, "[data-chart-status]", message);
-      if (lines.length) {
-        move(Math.max(opts.start, Math.min(0, opts.end)));
-        draw();
-        if (details.open) table();
-      } else setText(panel, "[data-day-value]", "");
-      if (!lines.length && live) live.textContent = "";
+      if (lines.length) { move(Math.max(opts.start, Math.min(+slider.value || 0, opts.end))); draw(); }
+      else { setText(panel, "[data-day-value]", ""); if (live) live.textContent = ""; }
     },
   };
 }
@@ -266,7 +202,9 @@ async function chartPanel(root: HTMLElement) {
 export async function initializeDetail() {
   const root = document.querySelector<HTMLElement>("[data-detail]");
   if (!root) return;
-  const view = await chartPanel(root);
+  const disclosure = part(root, "[data-chart-disclosure]") as HTMLDetailsElement;
+  let view: Awaited<ReturnType<typeof chartPanel>> | undefined;
+  const getView = async () => view ??= await chartPanel(root);
   const records = JSON.parse(root.dataset.series ?? "[]") as SeriesInfo[];
   const edition = field(root, "[data-edition]");
   const range = field(root, "[data-window]");
@@ -304,34 +242,52 @@ export async function initializeDetail() {
     source.append(" · ", tr("Data through ", "Data sampai "), row.cutoff, " UTC");
     const status = describeAttention(row, localized() ? "id" : "en");
     setText(root!, "[data-attention]", status);
+    const milestones = part(root!, "[data-milestones]");
+    milestones.replaceChildren(...attentionMilestones(row, localized() ? "id" : "en").map(item => {
+      const li = element("li"); li.append(element("strong", item.label), element("span", item.value)); return li;
+    }));
+    const early = part(root!, "[data-early-peak]");
+    early.hidden = m.peak_day === null || m.peak_day >= 0;
     link(root!, "[data-compare-link]").href = `${tr("/", "/id/")}compare/?${new URLSearchParams({ a: row.event.id, edition: row.lang })}`;
     replaceQuery({ edition: edition.value, window: range.value });
+    if (!disclosure.open) return;
+    const chart = await getView();
+    if (ticket !== request || !disclosure.open) return;
     if (!row.n) {
-      view.show([], opts, row.version, tr("No observations for this edition. Choose the other edition.", "Edisi ini tidak memiliki pengamatan. Pilih edisi lain."));
+      chart.show([], opts, row.version, tr("No observations for this edition. Choose the other edition.", "Edisi ini tidak memiliki pengamatan. Pilih edisi lain."));
       return;
     }
-    view.show([], opts, row.version, tr("Loading observations…", "Memuat pengamatan…"));
+    chart.show([], opts, row.version, tr("Loading observations…", "Memuat pengamatan…"));
     try {
       const series = await loadSeries(row);
       if (ticket !== request) return;
+      if (!hasValidConfirmation(row, series.views)) {
+        setText(root!, "[data-attention]", tr("There is too little data to estimate a duration.", "Data belum cukup untuk menghitung durasi."));
+        part(root!, "[data-milestones]").replaceChildren();
+        chart.show([], opts, row.version, tr("The published milestone could not be confirmed.", "Milestone yang dipublikasikan tidak dapat dikonfirmasi."));
+        return;
+      }
       const lines = [{ label: tr("Observed", "Teramati"), values: series.views.slice(start + 90, end + 91) }];
-      view.show(lines, opts, `Wikimedia Analytics · ${row.version} · ${row.event.date}`, status, row.event.date);
+      chart.show(lines, opts, `Wikimedia Analytics · ${row.version} · ${row.event.date}`, status, row.event.date);
     } catch {
       if (ticket === request) {
-        view.show([], opts, row.version, tr("Could not load data. Try again.", "Data gagal dimuat. Coba lagi."));
+        chart.show([], opts, row.version, tr("Could not load data. Try again.", "Data gagal dimuat. Coba lagi."));
         retry.hidden = false;
       }
     }
   }
   [edition, range].forEach(control => { control.onchange = () => void update(); });
   retry.onclick = () => void update();
+  disclosure.addEventListener("toggle", () => { if (disclosure.open) void update(); else request++; });
   await update();
 }
 
 export async function initializeCompare() {
   const root = document.querySelector<HTMLElement>("[data-compare]");
   if (!root) return;
-  const view = await chartPanel(root);
+  const disclosure = part(root, "[data-chart-disclosure]") as HTMLDetailsElement;
+  let view: Awaited<ReturnType<typeof chartPanel>> | undefined;
+  const getView = async () => view ??= await chartPanel(root);
   const records = JSON.parse(root.dataset.series ?? "[]") as SeriesInfo[];
   const edition = field(root, "[data-edition]");
   const range = field(root, "[data-window]");
@@ -361,9 +317,19 @@ export async function initializeCompare() {
     link(root!, "[data-share]").href = replaceQuery({
       a: ids[0] ?? "", b: ids[1] ?? "", c: ids[2] ?? "", edition: edition.value, window: range.value,
     });
-    view.show([], opts, "Wikimedia Analytics", tr("Loading observations…", "Memuat pengamatan…"));
+    if (view) view.show([], opts, "Wikimedia Analytics", "");
     const sources = part(root!, "[data-sources]");
     sources.replaceChildren();
+    const comparison = part(root!, "[data-comparison]");
+    const pair = selected.slice(0, 2);
+    if (ids.length === 2 && pair.every(row => row?.metric.status === "observed" && row.metric.half_days !== null)) {
+      const [a, b] = pair as SeriesInfo[];
+      const x = a.metric.half_days!, y = b.metric.half_days!;
+      comparison.textContent = x === y
+        ? tr(`Both articles reached half the spike ${x} days after their peaks.`, `Keduanya mencapai separuh lonjakan dalam ${x} hari setelah puncak.`)
+        : tr(`For the article ${a.title}, the half-drop was recorded after ${x} days. For ${b.title}, after ${y} days.`, `Pada artikel ${a.title}, penurunan separuh tercatat setelah ${x} hari. Pada artikel ${b.title}, setelah ${y} hari.`);
+    } else comparison.textContent = ids.length > 2 ? tr("Each result is shown separately; no ranking is implied.", "Setiap hasil ditampilkan terpisah tanpa peringkat.") : tr("These results cannot yet be compared in days.", "Hasil ini belum dapat dibandingkan dalam hari.");
+    button(root!, "[data-retry]").hidden = true;
     const eligible = selected.filter((row): row is SeriesInfo => Boolean(row?.n));
     selected.forEach((row, index) => {
       const source = element("li");
@@ -372,6 +338,10 @@ export async function initializeCompare() {
       source.append(" · ", describeAttention(row, localized() ? "id" : "en"));
       sources.append(source);
     });
+    if (!disclosure.open) return;
+    const chart = await getView();
+    if (ticket !== request || !disclosure.open) return;
+    chart.show([], opts, "Wikimedia Analytics", tr("Loading observations…", "Memuat pengamatan…"));
     try {
       const rows = await Promise.all(eligible.map(loadSeries));
       if (ticket !== request) return;
@@ -380,13 +350,15 @@ export async function initializeCompare() {
       if (ids.length < chosen.filter(Boolean).length) notices.push(tr("Duplicate choices are shown once.", "Pilihan duplikat ditampilkan sekali."));
       if (eligible.length !== ids.length) notices.push(tr("Some selections lack a series or a qualified peak for these units.", "Sebagian pilihan tidak memiliki seri atau puncak yang layak bagi satuan ini."));
       if (!curves.length) notices.push(tr("Choose another event, edition, or unit.", "Pilih peristiwa, edisi, atau satuan lain."));
-      view.show(curves, opts, `Wikimedia Analytics · ${[...new Set(rows.map(row => row.version))].join(", ")}`,
+      chart.show(curves, opts, `Wikimedia Analytics · ${[...new Set(rows.map(row => row.version))].join(", ")}`,
         [`${tr("Day zero marks the event date", "Hari nol menandai tanggal peristiwa")} · ${unit}.`, ...notices].join(" "));
     } catch {
-      if (ticket === request) view.show([], opts, "Wikimedia Analytics", tr("Could not load the comparison. Change a selection to retry.", "Perbandingan gagal dimuat. Ubah pilihan untuk mencoba lagi."));
+      if (ticket === request) { chart.show([], opts, "Wikimedia Analytics", tr("Could not load the comparison. Try again.", "Perbandingan gagal dimuat. Coba lagi.")); button(root!, "[data-retry]").hidden = false; }
     }
   }
   [edition, range, ...cases].forEach(control => { control.onchange = () => void update(); });
+  disclosure.addEventListener("toggle", () => { if (disclosure.open) void update(); else request++; });
+  button(root, "[data-retry]").onclick = () => void update();
   if (!isEdition(edition.value)) edition.value = "en";
   await update();
 }

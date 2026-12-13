@@ -12,11 +12,6 @@ interface Props {
 }
 const { locale, page, title } = Astro.props;
 const t = (en: string, id: string) => text(locale, en, id);
-const mobile = [
-  ["", t("Home", "Beranda")], ["explore", t("Explore", "Jelajahi")],
-  ["compare", t("Compare", "Bandingkan")],
-];
-const explorer = page === "explore" || page === "compare" || page.startsWith("event/");
 ---
 
 <!doctype html>
@@ -36,14 +31,5 @@ const explorer = page === "explore" || page === "compare" || page.startsWith("ev
     <footer class="wrap">
       <a href={route(locale, "about")}>{t("About", "Tentang")}</a> · <a href="https://almaghribiyya-portfolio.vercel.app/">Muhammad Rezka Al Maghribi</a>
     </footer>
-    {explorer && <nav class="mobile-nav" aria-label={t("Explore navigation", "Navigasi eksplorasi")}>
-      {mobile.map(([segment, label]) => <a href={route(locale, segment)} aria-current={segment === page ? "page" : undefined}>{label}</a>)}
-    </nav>}
-    <script>
-      const toggle = document.getElementById("theme");
-      toggle?.addEventListener("click", () =>
-        toggle.setAttribute("aria-pressed", String(document.documentElement.classList.toggle("dark"))),
-      );
-    </script>
   </body>
 </html>

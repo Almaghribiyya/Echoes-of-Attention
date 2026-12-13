@@ -1,6 +1,7 @@
 ---
 import { availableSeries,  categoryName, eventName, events, route, text } from "../catalog";
 import type { Locale } from "../catalog";
+import { story } from "../stories";
 const { locale } = Astro.props as { locale: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
 const categories = [...new Set(events.map(event => event.category))];
@@ -8,7 +9,7 @@ const scopes = [...new Set(events.map(event => event.scope))];
 const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().reverse();
 ---
 
-<h1>{t("Explore events", "Jelajahi peristiwa")}</h1>
+<h1>{t("Explore stories", "Jelajahi cerita")}</h1>
 <p class="page-lead">{t("Find an event, choose a Wikipedia edition, and examine the daily visits around the event date.", "Temukan peristiwa, pilih edisi Wikipedia, lalu periksa kunjungan harian di sekitar tanggal peristiwa.")}</p>
 <section data-explorer aria-label={t("Static catalog", "Katalog statis")}>
   <form class="control-grid" data-filters>
@@ -51,6 +52,7 @@ const years = [...new Set(events.map(event => event.date.slice(0, 4)))].sort().r
         data-editions={rows.map(row => row.lang).join(" ")} data-rows={JSON.stringify(rows)}>
         <small>{categoryName(event.category, locale)}</small>
         <h3><a href={route(locale, "event/" + event.id)}>{eventName(event, locale)}</a></h3>
+        <p>{story(event.id, locale).context}</p>
         <p><time datetime={event.date}>{event.date}</time> · {event.scope === "indonesia" ? "Indonesia" : t("International", "Internasional")}</p>
         <p>{rows.map(row => row.lang.toUpperCase()).join(" / ")}</p>
       </li>;

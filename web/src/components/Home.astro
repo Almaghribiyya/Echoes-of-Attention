@@ -2,23 +2,24 @@
 import SiteFrame from "./SiteFrame.astro";
 import { eventName, events, route, text } from "../catalog";
 import type { Locale } from "../catalog";
+import { story } from "../stories";
 const { locale = "en" } = Astro.props as { locale?: Locale };
 const t = (en: string, id: string) => text(locale, en, id);
-const example = events.find(event => event.id === "eclipse")!;
+const featured = ["eclipse", "m87-image", "webb-first-images"].map(id => events.find(event => event.id === id)!);
 ---
 <SiteFrame {locale} page="" title={t("Astronomy Atlas", "Atlas Astronomi")}>
   <section class="atlas-hero">
     <div>
       <h1>{t("How long do discoveries in space hold our attention?", "Berapa lama penemuan di angkasa menarik perhatian?")}</h1>
       <p>{t("See how interest in eclipses, discoveries, and space missions rises and falls in daily Wikipedia views.", "Lihat naik-turunnya perhatian pada gerhana, penemuan, dan misi antariksa melalui kunjungan harian Wikipedia.")}</p>
+      <h2>{t("Start with a story", "Mulai dari sebuah cerita")}</h2>
+      <ul class="story-grid">{featured.map(event => <li class="event-card"><h3>{eventName(event, locale)}</h3><p><time datetime={event.date}>{event.date}</time></p><p>{story(event.id, locale).context}</p><a href={route(locale, "event/" + event.id)}>{t("Read story", "Baca cerita")}</a></li>)}</ul>
       <form action={route(locale, "explore")} method="get" class="atlas-search">
         <label for="atlas-query">{t("Search events", "Cari peristiwa")}</label>
         <input id="atlas-query" name="q" type="search" />
         <button>{t("Search", "Cari")}</button>
       </form>
-      <p>{t("Example", "Contoh")} <a href={route(locale, "event/" + example.id)}>{eventName(example, locale)}</a></p>
       <a href={route(locale, "explore")}>{t("Explore all events", "Jelajahi semua peristiwa")}</a>
     </div>
-    <div class="atlas-orbit" aria-hidden="true"><span></span></div>
   </section>
 </SiteFrame>

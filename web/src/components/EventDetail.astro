@@ -1,5 +1,6 @@
 ---
-import { describeAttention } from "../attention";
+import { attentionMilestones, describeAttention } from "../attention";
+import { story } from "../stories";
 import ChartPanel from "./ChartPanel.astro";
 import { categoryName, eventName, route, seriesIndex, text } from "../catalog";
 import type { EventInfo, Locale } from "../catalog";
@@ -14,18 +15,24 @@ const first = rows.find(row => row.lang === locale && row.n) ?? rows.find(row =>
 <h1>{eventName(event, locale)}</h1>
 <p>{event.anchor_kind === "anniversary" ? t("Anniversary date", "Tanggal peringatan") : t("Event date", "Tanggal peristiwa")} <time datetime={event.date}>{event.date}</time> UTC · <a href={event.source}>{t("Date evidence", "Bukti tanggal")}</a> · <a href={`https://www.wikidata.org/wiki/${event.qid}`}>Wikidata</a></p>
 <section data-detail data-series={JSON.stringify(rows)}>
+  <p class="page-lead">{story(event.id, locale).context}</p>
+  <p>{story(event.id, locale).question}</p>
   <p class="attention-answer" data-attention role="status">{describeAttention(first, locale)}</p>
+  <p>{t("We compare visits with their usual level before the event. This duration starts at the peak in views.", "Kami membandingkan kunjungan dengan tingkat biasanya sebelum peristiwa. Durasi ini dihitung setelah kunjungan mencapai puncak.")}</p>
+  <h2>{t("Journey of attention", "Perjalanan perhatian")}</h2>
+  <ol class="milestones" data-milestones>{attentionMilestones(first, locale).map(item => <li><strong>{item.label}</strong><span>{item.value}</span></li>)}</ol>
+  <p data-early-peak hidden={first?.metric.peak_day === null || first?.metric.peak_day === undefined || first.metric.peak_day >= 0}>{t("Views peaked before the event date.", "Puncak kunjungan terjadi sebelum tanggal peristiwa.")}</p>
   <p data-peak-date hidden></p>
   <p>{t("This estimate describes Wikipedia reading activity.", "Angka ini menggambarkan aktivitas membaca artikel Wikipedia.")}</p>
   {(event.link_type === "proxy" || event.anchor_kind === "anniversary") && <p>{t("This article covers a wider topic, so other events can affect its views.", "Artikel ini mencakup topik yang lebih luas sehingga peristiwa lain dapat memengaruhi kunjungannya.")}</p>}
+  <p data-series-source class="plain-link">{first?.lang === "id" ? "Wikipedia Indonesia" : "English Wikipedia"} ? {first?.title} ? {t("Data through", "Data sampai")} {first?.cutoff} UTC</p>
   <a data-compare-link href={route(locale, "compare") + "?" + new URLSearchParams({ a: event.id, edition: first?.lang ?? locale })}>{t("Compare this event", "Bandingkan peristiwa ini")}</a>
   <div class="control-grid">
     <label>{t("Wikipedia edition", "Edisi Wikipedia")}<select data-edition><option value="en">English</option><option value="id">Bahasa Indonesia</option></select></label>
     <label>{t("Observation window", "Rentang pengamatan")}<select data-window><option value="short">−7 … +30</option><option value="all">−90 … +365</option></select></label>
   </div>
-  <p data-series-source class="plain-link"></p>
-  <ChartPanel {locale} />
-  <button type="button" data-retry hidden>{t("Reload chart", "Muat ulang grafik")}</button>
+  <details data-chart-disclosure><summary>{t("View the journey in visits", "Lihat perjalanan kunjungan")}</summary><ChartPanel {locale} /><button type="button" data-retry hidden>{t("Reload chart", "Muat ulang grafik")}</button></details>
+  <details><summary>{t("How we calculate this", "Cara kami menghitung")}</summary><p>{t("We compare daily article visits with the median before the event, then require three days to confirm a fall below half the excess. Article visits are a proxy for attention, not a count of readers.", "Kami membandingkan kunjungan harian artikel dengan median sebelum peristiwa, lalu memerlukan tiga hari untuk mengonfirmasi penurunan di bawah separuh kelebihannya. Kunjungan artikel adalah proksi perhatian, bukan jumlah pembaca.")}</p><a href={event.source}>{t("Event date source", "Sumber tanggal peristiwa")}</a></details>
 </section>
 <script>
   import { initializeDetail } from "../views";
