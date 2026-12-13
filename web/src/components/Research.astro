@@ -1,0 +1,75 @@
+---
+import analysis from "../../public/data/extension-analysis.json";
+import { categories, categoryName, events, seriesIndex, text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+const n = (value: number | null) => value === null ? "—" : value.toLocaleString(t("en-US", "id-ID"), {maximumFractionDigits: 2});
+const names: Record<string, string> = {
+  persistence: t("Persistence", "Persistensi"), seasonal_naive: t("Seasonal naive", "Musiman naif"),
+  exponential: t("Exponential", "Eksponensial"), power: t("Shifted power", "Pangkat bergeser"),
+  stretched: t("Stretched exponential", "Eksponensial teregang"),
+};
+const records = seriesIndex.filter(row => row.version === analysis.version).map(row => ({
+  event: row.event, edition: row.lang, category: row.event.category,
+  baseline: row.metric.baseline, duration: row.metric.half_days, status: row.metric.status,
+}));
+const pilotEvents = events.length - analysis.events;
+---
+
+<h1>{t("Research notes", "Catatan penelitian")}</h1>
+<p class="page-lead">{t(`Daily user-classified Wikipedia visits give an article-level measure of attention. The pilot (${pilotEvents} events) and extension (${analysis.events} events) are exploratory samples.`, `Kunjungan harian pengguna Wikipedia memberi ukuran perhatian pada tingkat artikel. Pilot (${pilotEvents} peristiwa) dan ekstensi (${analysis.events} peristiwa) merupakan sampel eksploratif.`)}</p>
+<div class="actions">
+  <a href="/research/STUDY-REPORT.pdf" download>PDF</a>
+  <a href="/research/STUDY-REPORT.md" download>Markdown</a>
+  <a href="/research/STUDY.ipynb" download>{t("Notebook", "Notebook")}</a>
+  <a href="/data/extension-analysis.json" download>{t("Machine-readable results", "Hasil format mesin")}</a>
+</div>
+<section class="article-section">
+  <h2>{t("How long did the excess last?", "Berapa lama lonjakan bertahan?")}</h2>
+  <p>{t("Use the median on days −90 to −8 as baseline, find the earliest peak on −1 to +7, then confirm three daily counts at or below half the excess above baseline. The empirical duration starts at the local peak.", "Baseline memakai median hari −90 sampai −8. Temukan puncak pertama pada −1 sampai +7, lalu konfirmasikan tiga hari di bawah atau tepat pada ambang separuh lonjakan. Durasi empiris dimulai saat puncak lokal.")}</p>
+  <p>{t("Missing days can prevent confirmation. An estimate is censored if observation ends before confirmation. The models use bounded fits and report modeled durations separately.", "Hari yang hilang dapat menghambat konfirmasi. Estimasi tersensor jika pengamatan berakhir sebelum konfirmasi. Model menggunakan fit berbatas dan melaporkan durasi model secara terpisah.")}</p>
+  <p>{n(analysis.summary.status.observed)} {t("measured out of", "terukur dari")} {n(analysis.series)} {t("edition records", "catatan edisi")}. {t("Observed median", "Median terukur")} {n(analysis.summary.observed_median)} {t("days", "hari")}.
+    {analysis.bootstrap.interval && <> {t("Conditional group-bootstrap interval", "Interval bootstrap grup kondisional")} {analysis.bootstrap.interval.map(n).join("–")} {t("days", "hari")} ({analysis.bootstrap.groups} {t("groups", "grup")}).</>}
+  </p>
+</section>
+<section data-statistics data-rows={JSON.stringify(records)} data-clusters={JSON.stringify(analysis.clustering.points)}>
+  <h2>{t("Baseline and duration", "Baseline dan durasi")}</h2>
+  <div class="control-grid">
+    <label>{t("Category", "Kategori")}<select data-stat-category>
+      <option value="">{t("All categories", "Semua kategori")}</option>
+      {Object.keys(categories).map(key => <option value={key}>{categoryName(key,locale)}</option>)}
+    </select></label>
+  </div>
+  <p>{t("Each scatter point is one measured edition. The horizontal axis uses log₁₀(1 + baseline) so lower and higher traffic series can be compared.", "Setiap titik menunjukkan satu edisi dengan hasil terukur. Sumbu horizontal memakai log₁₀(1 + baseline) agar seri dengan kunjungan rendah dan tinggi dapat dibandingkan.")}</p>
+  <div class="chart-plot" data-scatter></div>
+  <h3>{t("Duration by category", "Durasi menurut kategori")}</h3>
+  <p>{t("Boxes show the middle half of measured durations, with the median inside and the full measured range outside.", "Kotak menunjukkan separuh tengah durasi terukur. Garis di dalam kotak menunjukkan median, dan garis di luar menunjukkan rentang penuh.")}</p>
+  <div class="chart-plot" data-box></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label={t("Duration distribution table", "Tabel distribusi durasi")}>
+    <table><caption>{t("Status and measured durations by category", "Status dan durasi terukur menurut kategori")}</caption>
+      <thead><tr><th scope="col">{t("Category", "Kategori")}</th><th scope="col">n</th><th scope="col">{t("Censored", "Tersensor")}</th><th scope="col">{t("Weak or incomplete", "Lemah atau tidak lengkap")}</th><th scope="col">Q1</th><th scope="col">Median</th><th scope="col">Q3</th></tr></thead>
+      <tbody data-box-table></tbody>
+    </table>
+  </div>
+  <h3>{t("Clustering eligibility", "Kelayakan pengelompokan")}</h3>
+  <p>{analysis.clustering.groups} {t("eligible article groups of the 40 required by the protocol. Cluster assignments are withheld.", "grup artikel layak dari 40 yang disyaratkan protokol. Penetapan klaster ditahan.")}</p>
+  <div class="chart-plot" data-clusters-plot></div>
+</section>
+<section>
+  <h2>{t("Forecasts and baselines", "Ramalan dan baseline")}</h2>
+  <p>{t("Fits see observations only through their origin. Scores use the following seven days. The medians below use the same folds for all five methods.", "Kurva hanya memakai observasi hingga origin. Skor memakai tujuh hari berikutnya. Median di bawah memakai lipatan yang sama untuk kelima metode.")}</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label={t("Forecast comparison", "Perbandingan prediksi")}>
+    <table>
+      <caption>{t("Median errors in daily views", "Median galat dalam kunjungan harian")}</caption>
+      <thead><tr><th scope="col">{t("Method", "Metode")}</th><th scope="col">{t("Scored", "Dinilai")}</th><th scope="col">{t("Matched", "Sepadan")}</th><th scope="col">MAE</th><th scope="col">RMSE</th></tr></thead>
+      <tbody>{Object.entries(analysis.forecast_summary).map(([key,row]) => <tr><th scope="row">{names[key]}</th><td>{row.scored}</td><td>{row.matched}</td><td>{n(row.median_mae)}</td><td>{n(row.median_rmse)}</td></tr>)}</tbody>
+    </table>
+  </div>
+  <p>{t("The remaining-duration regression did not reach the minimum train and evaluation group counts. Page moves, related-topic articles, incomplete history and sampling limit interpretation.", "Regresi durasi tersisa belum mencapai jumlah minimum grup latih dan evaluasi. Perpindahan judul, artikel bertopik terkait, riwayat tidak lengkap, dan sampel membatasi interpretasi.")}</p>
+  <p><a href="/research/STUDY-PROTOCOL.md">{t("Read the frozen analysis protocol", "Baca protokol analisis yang dibekukan")}</a></p>
+</section>
+<script>
+  import { initializeResearch } from "../research-views";
+  initializeResearch();
+</script>
