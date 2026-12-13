@@ -1,0 +1,73 @@
+---
+import { availableSeries, eventName, route, text } from "../catalog";
+import type { Locale } from "../catalog";
+const { locale } = Astro.props as { locale: Locale };
+const t = (en: string, id: string) => text(locale, en, id);
+const entries = availableSeries.map(row => ({
+  key: row.event.id + "/" + row.lang, name: eventName(row.event, locale) + " · " + row.lang.toUpperCase(),
+  href: route(locale, "event/" + row.event.id) + "?edition=" + row.lang,
+}));
+---
+
+<h1>{t("Observation journal", "Jurnal pengamatan")}</h1>
+<p class="page-lead">{t("Bookmarks and experiment outcomes live in this browser. You can remove any entry or clear the journal.", "Penanda dan hasil eksperimen tersimpan di peramban ini. Anda dapat menghapus satu entri atau seluruh jurnal.")}</p>
+<section data-journal data-entries={JSON.stringify(entries)}>
+  <p data-storage role="status"></p>
+  <h2>{t("Bookmarks", "Penanda")}</h2>
+  <ul class="local-list" data-bookmarks></ul>
+  <p data-no-bookmarks>{t("You have no bookmarks.", "Belum ada penanda.")} <a href={route(locale,"explore")}>{t("Explore the data", "Jelajahi data")}</a></p>
+  <h2>{t("Experiment results", "Hasil eksperimen")}</h2>
+  <ul class="local-list" data-results></ul>
+  <p data-no-results>{t("You have no recorded results.", "Belum ada hasil tercatat.")} <a href={route(locale,"experiments")}>{t("Try the experiments", "Coba eksperimen")}</a></p>
+  <button type="button" data-clear-journal>{t("Clear journal", "Hapus isi jurnal")}</button>
+</section>
+<script>
+  import { activities, clearJournal, readJournal, storageAvailable, storeJournal, toggleMark } from "../journal";
+  import { number, tr } from "../views";
+  const root = document.querySelector<HTMLElement>("[data-journal]")!;
+  const entries = JSON.parse(root.dataset.entries ?? "[]") as { key: string; name:string; href:string }[];
+  const labels = {
+    guess: tr("Guess the Half-Life", "Tebak Waktu Paruh"), draw: tr("Draw the Curve", "Gambar Kurva"),
+    laboratory: tr("The Decay Laboratory", "Laboratorium Peluruhan"), forecast: tr("Predict the Future", "Prediksi Masa Depan"),
+  };
+  function item(name: string, remove: () => void, href?: string) {
+    const li = document.createElement("li");
+    const label = document.createElement(href ? "a" : "span");
+    if (label instanceof HTMLAnchorElement && href) label.href = href;
+    label.textContent = name;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = tr("Remove", "Hapus");
+    button.setAttribute("aria-label", tr("Remove ", "Hapus ") + name);
+    button.onclick = () => {
+      remove();
+      render();
+      root.querySelector<HTMLButtonElement>("[data-clear-journal]")!.focus();
+    };
+    li.append(label, button);
+    return li;
+  }
+  function render() {
+    const journal = readJournal();
+    const marks = entries.filter(entry => journal.marks.includes(entry.key));
+    root.querySelector("[data-bookmarks]")!.replaceChildren(...marks.map(entry => item(entry.name, () => toggleMark(entry.key), entry.href)));
+    const results = activities.flatMap(activity => {
+      const score = journal.results[activity] ?? (activity === "guess" && journal.guess ? { value: journal.guess, unit: "days" } : null);
+      if (!score) return [];
+      const unit = score.unit === "days" ? tr("days","hari") : score.unit === "views" ? tr("views/day","kunjungan/hari") : "";
+      return [item(`${labels[activity]} · ${number(score.value)} ${unit}`, () => {
+        delete journal.results[activity];
+        if (activity === "guess") journal.guess = 0;
+        storeJournal(journal);
+      })];
+    });
+    root.querySelector("[data-results]")!.replaceChildren(...results);
+    root.querySelector<HTMLElement>("[data-no-bookmarks]")!.hidden = marks.length > 0;
+    root.querySelector<HTMLElement>("[data-no-results]")!.hidden = results.length > 0;
+    root.querySelector("[data-storage]")!.textContent = storageAvailable() ? "" :
+      tr("Browser storage is unavailable. Changes apply for this page only.", "Penyimpanan peramban tidak tersedia. Perubahan hanya berlaku di halaman ini.");
+  }
+  root.querySelector<HTMLButtonElement>("[data-clear-journal]")!.onclick = () => { clearJournal(); render(); };
+  window.addEventListener("storage", render);
+  render();
+</script>
